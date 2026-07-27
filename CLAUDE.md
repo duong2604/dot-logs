@@ -1,0 +1,139 @@
+# CLAUDE.md — Dot Logs
+
+Agent operating manual + project memory. **Read this file fully before doing anything**,
+then read `docs/PROGRESS.md` to see where we are. Do not rely on memory of past sessions —
+the source of truth for "what is done" is `docs/PROGRESS.md`.
+
+## What we're building
+
+Dot Logs — a small-scale log monitoring SaaS (a lightweight Datadog / Sentry). This is a
+**portfolio project**: the quality of the architecture and the decision records matters
+more than feature count.
+
+**MVP scope: logs only** (ingest → store → query/search). No metrics, no error-grouping
+in the MVP. Do not add out-of-scope signals without an ADR.
+
+## How you (the agent) must work — rituals
+
+1. **Start of every session:** read this file, then `docs/PROGRESS.md`.
+2. **Work one phase at a time** (see Roadmap). Do NOT jump ahead or scaffold future phases.
+3. **End of every session/phase:** update `docs/PROGRESS.md` — tick done items, write a
+   3–5 line session summary, list open questions. This is how future sessions avoid
+   re-doing or forgetting work.
+4. **Significant/irreversible decision → new ADR** in `docs/adr/` using `0000-template.md`.
+   Add it to the ADR index in `PROGRESS.md`. Reference the ADR id in relevant code comments.
+5. **Small, phase-scoped commits.** Conventional Commits. Never commit secrets or `.env`.
+6. **If a request conflicts with the rules or decisions below, STOP and ask.** Do not
+   silently deviate.
+
+## Non-negotiable decisions (the "don't go off track" list)
+
+These are settled. Do not re-litigate without writing a new ADR that supersedes.
+
+- **API key hashing = HMAC-SHA256 + a server-side pepper, NOT argon2.** API keys are
+  256-bit random (high entropy); slow password hashing is the wrong tool on the hot ingest
+  path. See ADR-0001.
+- **We own the API-key primitive** (issuance + verification), not Clerk machine tokens.
+  See ADR-0002.
+- **Redis is self-hosted** in docker-compose next to the API (co-location), not Upstash.
+  ioredis over TCP (long-running server). See ADR-0003.
+- **Clerk** for human auth (dashboard/landing). The backend verifies the Clerk JWT
+  **networkless** via `jwtKey` (JWKS / PEM public key) — never a network call per request.
+  Add a `@Public()` decorator + `Reflector` so public routes skip the Clerk guard.
+- **Drizzle** ORM with **versioned migrations** (`drizzle-kit generate` + `migrate`).
+  `push` is dev-only, never prod.
+- **`packages/contracts` (Zod) is the single source of truth** for DTOs/types shared
+  between frontend and backend. Both sides import from it. No hand-duplicated types.
+- **Env is validated with Zod at boot** (fail-fast). No scattered `process.env.X!`.
+
+## DDD rules (tactical DDD + CQRS)
+
+- One module per **bounded context**: `iam`, `api-keys`, `ingestion`, `query`, `quota`.
+- Each context has 4 layers with a strict **dependency rule: dependencies point INWARD**.
+  - `domain/` — entities, aggregates, value objects, domain events, and **ports**
+    (repository/service interfaces). Depends on NOTHING (no Nest, no Drizzle, no crypto).
+  - `application/` — use cases as command/query handlers (`@nestjs/cqrs`). Orchestrates the
+    domain via ports.
+  - `infrastructure/` — adapters implementing ports (Drizzle repos, HMAC hasher, Redis
+    cache, Clerk client, key generator).
+  - `interface/` — controllers, guards, request/response DTOs (mapped from `contracts`).
+- **No anemic models.** Behaviour and invariants live in the domain (aggregate methods, VO
+  constructors), not in services. A domain object that is only getters/setters is a bug.
+- **Value objects** are immutable and self-validating (`KeyPrefix`, `HashedSecret`,
+  `LogLevel`, …).
+- **Aggregates** guard invariants. `ApiKey` is the flagship aggregate.
+- Cross-context communication only via published **domain events** or `contracts` — never
+  import another context's internal domain directly.
+
+### Context-specific modeling notes (learned decisions — do NOT "fix" these)
+
+- `LogEntry` is an **immutable append-only record, NOT an aggregate.** The richness lives in
+  `Quota` / validation, not in the log itself. Don't turn it into a mutable aggregate.
+- `ApiKeyUsed` (last-used tracking) is **NOT a domain event** — it is too high-frequency.
+  Handle via Redis + LRU cache and **batched** DB writes.
+- "Max 5 API keys per owner" is a **set-based invariant** → enforce with a domain service +
+  `repository.countActiveByOwner()`, or a `UserApiKeys` aggregate. It cannot be enforced
+  inside a single `ApiKey` instance.
+
+## Stack
+
+- Monorepo: pnpm workspaces + Turborepo.
+- Frontend: Next.js (App Router) ×2 — `apps/dashboard` (admin), `apps/landing` (marketing).
+  TanStack Query for server state. Clerk for auth.
+- Backend: NestJS — `apps/api`. `@nestjs/cqrs`, Drizzle, ioredis.
+- Data: Postgres (Neon) via Drizzle. Redis (self-hosted). Log storage sits behind a
+  `LogWriter` port so Postgres → ClickHouse is a later swap without touching the domain.
+- Deploy: single VPS, Docker Compose (api + dashboard + landing + redis + reverse proxy),
+  CI/CD via GitHub Actions → GHCR → SSH deploy.
+
+## Monorepo layout (target)
+
+```
+apps/
+  landing/        # Next.js marketing site
+  dashboard/      # Next.js admin dashboard
+  api/            # NestJS backend (bounded contexts inside src/modules)
+packages/
+  contracts/      # Zod schemas = shared DTOs/types (FE <-> BE)
+  sdk/            # @dotlogs/sdk — client SDK customers embed to send logs
+  ui/             # shared React components
+  nest-common/    # shared NestJS building blocks (base classes, decorators, filters)
+  eslint-config/
+  typescript-config/
+docs/
+  adr/            # architecture decision records
+  PROGRESS.md     # living state tracker
+CLAUDE.md         # this file
+.docker/ .github/workflows/
+```
+
+## Roadmap (phases — each has a Definition of Done)
+
+- **Phase 0 — Monorepo scaffold:** pnpm + turbo + eslint/tsconfig packages + husky /
+  commitlint / lint-staged; empty apps build & lint green.
+- **Phase 1 — contracts + env:** `packages/contracts` (Zod) + a Zod-based env validation.
+- **Phase 2 — Auth:** Clerk on both FE apps + backend `ClerkAuthGuard` (networkless) +
+  `@Public()` decorator.
+- **Phase 3 — DB:** Neon + Drizzle; global `DatabaseModule`, schema, versioned migrations.
+- **Phase 4 — Cache:** Redis + LRU behind a `Cache` port.
+- **Phase 5 — `api-keys` context (flagship):** full DDD, HMAC hashing,
+  create/list/revoke/regenerate, API-key auth guard. Best test coverage in the repo.
+- **Phase 6 — `ingestion` context:** `LogWriter` port (Postgres impl) + quota enforcement.
+- **Phase 7 — `query` context:** CQRS read side + dashboard wiring (TanStack Query).
+- **Phase 8 — Infra:** Dockerfiles (`turbo prune`), compose, reverse proxy, GitHub Actions.
+- **Phase 9 — Portfolio docs:** ADR set, context map, README, architecture write-up.
+
+## Commands (fill in as they become real)
+
+- install: `pnpm install`
+- dev: `pnpm dev` (or `pnpm dev --filter=<app>`)
+- build / lint / test: `pnpm build | lint | test` (turbo, affected-aware)
+- db: `pnpm --filter api db:generate | db:migrate`
+
+## Conventions
+
+- TypeScript strict everywhere. No `any` in `domain/` or `application/`.
+- Folder-per-context; no cross-context deep imports.
+- Prefer explicit ports over concrete dependencies in `domain/` and `application/`.
+- Tests: domain + application logic unit-tested; the flagship `api-keys` context should
+  have the strongest coverage (portfolio signal).
