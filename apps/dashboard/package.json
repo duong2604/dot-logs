@@ -13,10 +13,15 @@
     "lint": "eslint . --fix"
   },
   "dependencies": {
+    "@dotlogs/ui": "workspace:*",
     "@t3-oss/env-nextjs": "^0.13.11",
+    "@tailwindcss/postcss": "^4.3.3",
+    "lucide-react": "^1.27.0",
     "next": "16.2.12",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "sonner": "^2.0.7",
+    "tailwindcss": "^4.3.3",
     "zod": "^4.4.3"
   },
   "devDependencies": {

@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+@import '@dotlogs/ui/globals.css';
+
+/* Tailwind v4 needs an explicit @source to scan class names used inside the shared
+   design-system package — it isn't under this app's own directory. */
+@source '../../../packages/ui/src/**/*.{ts,tsx}';
