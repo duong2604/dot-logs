@@ -43,6 +43,6 @@ decision record for.
 
 ## Access control (as designed)
 
-Query access is scoped to the authenticated owner only — the `query` context (Phase 7)
-resolves the owner from the Clerk JWT and filters all reads by owner id. Cross-owner log
-access is not a supported query path.
+Query access is scoped to the authenticated tenant only — the `query` context (Phase 8)
+resolves `tenantId` from `AuthContext` (ADR-0006) and filters all reads by it. Reading
+another tenant's logs is not a supported query path.

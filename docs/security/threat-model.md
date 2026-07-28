@@ -3,7 +3,7 @@
 > Status: Draft
 > Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [authentication](./authentication.md), [secrets-management](./secrets-management.md), ADR-0001, ADR-0002, ADR-0003
 
-Early-stage threat model, written against the Phase 0 skeleton and the Phase 2/5/6
+Early-stage threat model, written against the Phase 0 skeleton and the Phase 3/6/7
 designs. Revisit and deepen this as each phase actually ships — a threat model for
 unbuilt code is a hypothesis, not a guarantee.
 
@@ -68,7 +68,9 @@ flowchart TB
 
 ## Not yet modeled (revisit as these phases land)
 
-- Rate limiting / abuse on the ingestion endpoint (Phase 6).
-- Multi-tenant isolation guarantees at the query layer (Phase 7).
-- Supply-chain risk on `packages/sdk` once customers embed it (Phase 6).
+- Rate limiting / abuse on the ingestion endpoint (Phase 7).
+- Multi-tenant isolation guarantees at the query layer (Phase 8) — the `tenantId`
+  filtering rule is recorded in ADR-0006; this item is about verifying it holds under
+  attack, not about the decision itself.
+- Supply-chain risk on `packages/sdk` once customers embed it (Phase 7).
 - Log data redaction — see [data-classification.md](./data-classification.md).

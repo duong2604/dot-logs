@@ -15,11 +15,11 @@ at boot rather than silently.
 
 | Secret                                                  | Where it lives                                              | Lands in |
 | ------------------------------------------------------- | ----------------------------------------------------------- | -------- |
-| HMAC pepper (API key hashing)                           | Server-side env var, never in the database                  | Phase 5  |
-| Clerk secret key / JWKS key                             | Server-side env var (`apps/api`), publishable key in FE env | Phase 2  |
-| Postgres connection string (Neon)                       | Server-side env var                                         | Phase 3  |
-| Redis connection details                                | Server-side env var (internal docker-compose network)       | Phase 4  |
-| GitHub Actions secrets (registry creds, SSH deploy key) | GitHub repo/environment secrets, not files                  | Phase 8  |
+| HMAC pepper (API key hashing)                           | Server-side env var, never in the database                  | Phase 6  |
+| Clerk secret key / JWKS key                             | Server-side env var (`apps/api`), publishable key in FE env | Phase 3  |
+| Postgres connection string (Neon)                       | Server-side env var                                         | Phase 4  |
+| Redis connection details                                | Server-side env var (internal docker-compose network)       | Phase 5  |
+| GitHub Actions secrets (registry creds, SSH deploy key) | GitHub repo/environment secrets, not files                  | Phase 9  |
 
 ## Local development
 
@@ -28,7 +28,7 @@ at boot rather than silently.
 - Never paste real secrets into commit messages, ADRs, or docs — use placeholders
   (`<REDACTED>`) if an example is needed.
 
-## CI/CD (Phase 8)
+## CI/CD (Phase 9)
 
 - Secrets used by GitHub Actions (container registry credentials, SSH deploy key) live in
   GitHub repo/environment secrets, injected as env vars at workflow runtime — never
@@ -40,7 +40,7 @@ at boot rather than silently.
   keys (ADR-0001). It is **not** stored alongside the hashed secrets in Postgres — see
   the trust-boundary reasoning in [threat-model.md](./threat-model.md).
 - **Rotation strategy is an open question**, tracked in `docs/PROGRESS.md` → "Open
-  questions", to be designed when Phase 5 (`api-keys`) is implemented. Do not invent a
+  questions", to be designed when Phase 6 (`api-keys`) is implemented. Do not invent a
   rotation scheme ahead of that phase.
 
 ## What's explicitly not done yet

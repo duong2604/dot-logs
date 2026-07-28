@@ -10,7 +10,7 @@ whose design is settled enough to build against.
 | ------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------- |
 | [human-auth.md](./human-auth.md)                       | Designed          | Dashboard User sign-in → networkless Clerk JWT verification                           |
 | [api-key-and-ingestion.md](./api-key-and-ingestion.md) | Designed          | API key issuance, then log ingestion authenticated by that key                        |
-| `quota-enforcement.md`                                 | Planned — Phase 6 | Not created yet; quota check detail currently lives inside `api-key-and-ingestion.md` |
-| `log-query-and-search.md`                              | Planned — Phase 7 | Not created yet — CQRS read-side flow                                                 |
+| `quota-enforcement.md`                                 | Planned — Phase 7 | Not created yet; quota check detail currently lives inside `api-key-and-ingestion.md` |
+| `log-query-and-search.md`                              | Planned — Phase 8 | Not created yet — CQRS read-side flow                                                 |
 
 New flow docs use [templates/data-flow.md](../templates/data-flow.md).

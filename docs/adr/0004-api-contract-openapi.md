@@ -39,7 +39,7 @@ own frontend interfaces/view-models. `packages/contracts` is not created — see
 "Alternatives considered" below.
 
 Client/hook generation (e.g. `orval` or `openapi-fetch` + TanStack Query) is deferred to
-Phase 7 (`query` context) — this phase only proves the types loop compiles and renders.
+Phase 8 (`query` context) — this phase only proves the types loop compiles and renders.
 
 ## Consequences
 
@@ -50,7 +50,7 @@ Phase 7 (`query` context) — this phase only proves the types loop compiles and
   whatever shape the backend DTO happens to be.
 - (−) The generated `openapi.json` is a build artifact that must be regenerated and
   committed whenever a DTO changes — there is no automatic sync. A CI staleness check
-  (fail the build if `openapi:generate` produces a diff) is **planned for Phase 8**, not
+  (fail the build if `openapi:generate` produces a diff) is **planned for Phase 9**, not
   implemented yet (see `docs/operations/ci-cd.md`).
 - (−) Two Next apps means two separate `codegen` steps instead of one shared import —
   acceptable at this scale (2 FE apps), would need revisiting if the number of consuming

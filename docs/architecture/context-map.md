@@ -9,13 +9,13 @@ relationships so Phases 2–7 build inside them rather than inventing structure 
 
 ## Contexts
 
-| Context     | Purpose                                                                     | Status  | Lands in |
-| ----------- | --------------------------------------------------------------------------- | ------- | -------- |
-| `iam`       | Human identity — verifies Clerk JWTs, resolves the authenticated owner      | Planned | Phase 2  |
-| `api-keys`  | Issue/list/revoke/regenerate API keys, HMAC verification (flagship context) | Planned | Phase 5  |
-| `ingestion` | Accept log batches, enforce quota, write via `LogWriter` port               | Planned | Phase 6  |
-| `quota`     | Track and enforce per-owner ingestion limits                                | Planned | Phase 6  |
-| `query`     | Read-side (CQRS): search/browse stored logs                                 | Planned | Phase 7  |
+| Context     | Purpose                                                                       | Status  | Lands in |
+| ----------- | ----------------------------------------------------------------------------- | ------- | -------- |
+| `iam`       | Human identity — verifies Clerk JWTs, resolves the authenticated owner/tenant | Planned | Phase 3  |
+| `api-keys`  | Issue/list/revoke/regenerate API keys, HMAC verification (flagship context)   | Planned | Phase 6  |
+| `ingestion` | Accept log batches, enforce quota, write via `LogWriter` port                 | Planned | Phase 7  |
+| `quota`     | Track and enforce per-owner ingestion limits                                  | Planned | Phase 7  |
+| `query`     | Read-side (CQRS): search/browse stored logs                                   | Planned | Phase 8  |
 
 Each context, once implemented, gets its own doc at `domain/<context>.md` using
 [templates/bounded-context.md](../templates/bounded-context.md) — see
@@ -29,11 +29,11 @@ flowchart LR
     logApp(("Log-emitting Application"))
 
     subgraph api["apps/api"]
-        iam["iam<br/>Status: Planned — Phase 2"]
-        apikeys["api-keys<br/>Status: Planned — Phase 5 (flagship)"]
-        ingestion["ingestion<br/>Status: Planned — Phase 6"]
-        quota["quota<br/>Status: Planned — Phase 6"]
-        query["query<br/>Status: Planned — Phase 7"]
+        iam["iam<br/>Status: Planned — Phase 3"]
+        apikeys["api-keys<br/>Status: Planned — Phase 6 (flagship)"]
+        ingestion["ingestion<br/>Status: Planned — Phase 7"]
+        quota["quota<br/>Status: Planned — Phase 7"]
+        query["query<br/>Status: Planned — Phase 8"]
     end
 
     dashboardUser -->|Clerk JWT| iam

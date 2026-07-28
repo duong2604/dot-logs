@@ -26,7 +26,7 @@ a Redis + in-memory LRU cache for hot keys.
 - (+) Still safe if the database leaks: the pepper is not stored there and the secret is
   high-entropy.
 - (−) Pepper rotation needs a strategy — store a key-version alongside each hash so old and
-  new peppers can coexist during rotation. (Design in Phase 5.)
+  new peppers can coexist during rotation. (Design in Phase 6.)
 
 ## Alternatives considered
 

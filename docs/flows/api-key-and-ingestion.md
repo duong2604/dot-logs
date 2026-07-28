@@ -1,10 +1,10 @@
 # Flow: API Key Issuance & Log Ingestion
 
 > Status: Designed
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [security/authentication](../security/authentication.md), [security/secrets-management](../security/secrets-management.md), ADR-0001, ADR-0002, ADR-0003, Phases 5 & 6
+> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [security/authentication](../security/authentication.md), [security/secrets-management](../security/secrets-management.md), ADR-0001, ADR-0002, ADR-0003, Phases 6 & 7
 
 Design for how an owner issues an API key, and how a log-emitting application uses it to
-ingest logs. **No code exists yet** — this is the design Phases 5 (`api-keys`) and 6
+ingest logs. **No code exists yet** — this is the design Phases 6 (`api-keys`) and 7
 (`ingestion`, `quota`) implement against.
 
 ## Business flow
@@ -29,7 +29,7 @@ ingest logs. **No code exists yet** — this is the design Phases 5 (`api-keys`)
 
 ## Code-execution flow
 
-**Issuance (`api-keys` context, Phase 5):**
+**Issuance (`api-keys` context, Phase 6):**
 
 1. `CreateApiKeyCommand` handler (CQRS) orchestrates: generate secret + prefix (value
    objects `KeyPrefix`, `HashedSecret`), enforce the "max 5 active keys per owner"
@@ -38,7 +38,7 @@ ingest logs. **No code exists yet** — this is the design Phases 5 (`api-keys`)
 2. Returns the plaintext secret once in the command response DTO — never persisted,
    never logged.
 
-**Ingestion (`ingestion` + `quota` contexts, Phase 6):**
+**Ingestion (`ingestion` + `quota` contexts, Phase 7):**
 
 1. `ApiKeyGuard` extracts the key from the request, parses the prefix, and looks it up —
    cache first (Redis/LRU), falling back to `ApiKeyRepository.findByPrefix()` on miss and

@@ -1,10 +1,10 @@
 # Deployment
 
 > Status: Designed
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [ci-cd](./ci-cd.md), [environments](./environments.md), Phase 8
+> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [ci-cd](./ci-cd.md), [environments](./environments.md), Phase 9
 
 Target deployment design. **Nothing here is built yet** — no Dockerfiles, no compose
-file, no workflow exists as of Phase 0. This is what Phase 8 implements against.
+file, no workflow exists as of Phase 0. This is what Phase 9 implements against.
 
 ## Topology
 
@@ -50,4 +50,4 @@ Full pipeline detail: [ci-cd.md](./ci-cd.md).
 ## Open questions
 
 - Frontend hosting: self-host on the VPS (assumed here) vs. Vercel for `landing`/
-  `dashboard`. Tracked in `docs/PROGRESS.md` → "Open questions" — decide before Phase 8.
+  `dashboard`. Tracked in `docs/PROGRESS.md` → "Open questions" — decide before Phase 9.

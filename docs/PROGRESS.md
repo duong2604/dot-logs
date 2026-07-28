@@ -6,52 +6,55 @@
 
 ## Current phase
 
-**Phase 1 — API contract pipeline + per-app env** — status: DONE, including the clean-
-checkout build-reproducibility fix below — owner review before Phase 2 still pending
+**Phase 2 — UI foundation** — status: DONE — owner review pending. Auth is re-sequenced
+to Phase 3; the full roadmap shift is recorded in CLAUDE.md and below.
 
 ## Last session summary
 
-- Redefined Phase 1's scope from the original "`packages/contracts` (Zod)" plan to an
-  OpenAPI-generated contract with no shared DTO package (ADR-0004), plus per-app env
-  validation — `apps/api` via `@nestjs/config` + class-validator, the two Next apps via
-  t3-env (ADR-0005).
-- `apps/api`: typed `/health` (`HealthResponseDto` + `@ApiProperty`), `/docs` served in
-  non-production, `pnpm openapi:generate` writes a committed `apps/api/openapi.json`
-  without starting the HTTP server, global `ConfigModule` with fail-fast validation
-  (`NODE_ENV`, `PORT`).
-- `apps/dashboard`: `env.ts` (t3-env, `NEXT_PUBLIC_SERVER_URI`), `codegen` (wired into
-  `predev`/`prebuild`) generates `generated/api-types.ts` (gitignored) from the committed
-  `openapi.json`; `app/page.tsx` fetches `/health` and renders it through a
-  `lib/health.ts` view-model mapper — proved end-to-end via `pnpm build` and a live dev
-  server (rendered HTML showed "API is healthy" with the api dev server running).
-  `apps/landing` got a skeleton `env.ts` (empty schema) to establish the same convention;
-  it has no real env vars yet.
-- Corrected every stale `packages/contracts`/"Zod env validation" reference found
-  repo-wide (`CLAUDE.md` × 5 spots, `context-map.md`, `coding-conventions.md`,
-  `environments.md`, `secrets-management.md`, `tech-stack.md`, `project-structure.md`);
-  added a Planned note to `ci-cd.md` for the Phase 8 `openapi.json` staleness check.
-- **Fix (this session):** `pnpm build` was never actually verified from a clean checkout
-  — with `apps/dashboard/.env.local` present (from the previous session), `next build`
-  passed, but a fresh clone with no `.env` fails at "Collecting page data for /" because
-  `env.ts`'s `createEnv()` throws at import time when `NEXT_PUBLIC_SERVER_URI` is unset.
-  Fixed by adding t3-env's `skipValidation: !!process.env.SKIP_ENV_VALIDATION` escape
-  hatch to both Next apps' `env.ts`, and setting that flag only inside each app's own
-  `build` script via `cross-env` (Windows/POSIX-safe) — never in `dev`/`start`. Added
-  `NEXT_PUBLIC_SERVER_URI`/`SKIP_ENV_VALIDATION` to turbo's `build` task `env` for cache
-  correctness. **Verified**: with `.env.local` moved aside and both vars unset in the
-  shell, `pnpm build` and `pnpm lint` are green from repo root; separately, starting the
-  built dashboard server (`next start`) with the var still missing returns a real 500
-  ("Invalid environment variables") on the first request — runtime fail-fast is intact.
-  Added a rule to `agent-workflow.md` §5: clean-checkout build/lint verification is part
-  of Done for every phase/task, not just this one.
+- Built `packages/ui` — Tailwind v4 + shadcn-style components on Radix primitives
+  (dialog, alert-dialog, dropdown-menu, select, tabs, tooltip, label, separator, avatar),
+  `class-variance-authority`/`clsx`/`tailwind-merge`, `lucide-react`, `next-themes`,
+  `sonner`. No build step — both Next apps consume it via `transpilePackages`. Design
+  tokens ("terminal-calm": dark-first, zinc neutrals, violet accent, semantic log-level
+  colors) live in `packages/ui/src/styles/globals.css`.
+- `apps/landing`: full marketing page (header, hero with a live-tail preview, features,
+  pricing teaser, CTA banner, footer) built from `packages/ui`.
+- `apps/dashboard`: app shell (sidebar/topbar/mobile `Sheet`), static `/sign-in`+`/sign-up`,
+  and four real pages — Overview (mock stat cards + a genuine mount-gated loading
+  skeleton), API keys (flagship — table, generate/reveal/revoke against in-memory client
+  state, no persistence), Logs (client-side level/search/time-range filtering with a real
+  empty state), Settings (static `Tabs` placeholder sections). Removed the Phase 1
+  `/health`-fetch demo (`lib/health.ts`, old `app/page.tsx`) — the codegen plumbing itself
+  is untouched and ready for Phase 8.
+- **ADR-0006** (tenancy model, accepted): ownership is keyed by `tenantId`, never
+  `userId`; personal tenants are auto-provisioned on first auth; org support later needs
+  no data migration because `api_keys`/`logs` carry `tenant_id` from day one. CLAUDE.md
+  updated with the tenancy non-negotiables and the re-sequenced roadmap (P2 UI foundation
+  → P3 Auth → P4 DB → P5 Cache → P6 api-keys → P7 ingestion → P8 query → P9 infra → P10
+  portfolio docs). Every "Phase N" reference repo-wide (~20 docs) was shifted to match;
+  new `docs/architecture/ui-architecture.md` records the design-system approach.
+- **Verified in a live browser** (not just build/lint): the full generate → reveal →
+  copy → revoke flow, Logs filtering down to the empty state, Settings tabs, light/dark
+  toggle, and sign-in/sign-up. Two real bugs found and fixed this way: (1) a flexbox
+  whitespace-collapse bug ate the space in "Don't have an account? Sign up" — fixed by
+  wrapping the footer text in a single `<p>` instead of a bare Fragment; (2) a hydration
+  mismatch on time-formatted table cells (mock data's `Date.now()` snapshot differs
+  between the server render and client hydration) — fixed with a `useMounted()` guard
+  that renders a placeholder until after mount, same pattern already used by `ModeToggle`.
+- `pnpm build` and `pnpm lint` verified green from a clean checkout (`.env.local` moved
+  aside, `SKIP_ENV_VALIDATION`/`NEXT_PUBLIC_SERVER_URI` unset) both before and after the
+  bug fixes above.
 
 ## Open questions / decisions pending
 
 - Frontend hosting: self-host on the VPS via Docker (assumed default) vs Vercel.
-  Decide before Phase 8. Owner to confirm.
+  Decide before Phase 9. Owner to confirm. This also decides the real cross-app URL
+  strategy for landing's "Sign in"/"Get started" links — they're plain relative
+  `/sign-in`/`/sign-up` `<a>` hrefs today (static placeholder, per the Phase 2 task).
 - Exact log schema fields (level, message, source, timestamp, metadata, …): confirm
-  before Phase 6.
-- Pepper rotation strategy for API-key HMAC: design when implementing Phase 5.
+  before Phase 7. The Phase 2 mock `LogRow` shape (level, source, message, timestamp) is
+  a reasonable starting guess, not a locked contract.
+- Pepper rotation strategy for API-key HMAC: design when implementing Phase 6.
 - `typescript-eslint@8.65.0` (latest stable) only supports `typescript <6.1.0`, so
   `typescript` is pinned to `6.0.3` repo-wide rather than the newly-published `7.x`
   line. Revisit the pin once `typescript-eslint` publishes support for TS 7.
@@ -61,25 +64,34 @@ checkout build-reproducibility fix below — owner review before Phase 2 still p
   config resolves a single config by searching upward from the process's CWD, and git
   hooks run from the repo root where there is no root-level `eslint.config.mjs` — real
   linting is enforced via the separate `pnpm lint` (turbo, per-workspace) gate instead.
-- `openapi.json` staleness is enforced by convention/review only until the Phase 8 CI
+- `openapi.json` staleness is enforced by convention/review only until the Phase 9 CI
   check (see `docs/operations/ci-cd.md` → "Planned") lands — regenerate manually via
   `pnpm --filter api openapi:generate` whenever a DTO changes.
-- Business DTOs (beyond `/health`) start flowing once Phase 2+ introduces real endpoints;
+- Business DTOs (beyond `/health`) start flowing once Phase 8 introduces real endpoints;
   the contract pipeline itself is considered proven, not the business surface.
+- The mobile `Sheet` sidebar drawer (dashboard, `md:hidden`/`hidden md:flex` breakpoint)
+  wasn't visually confirmed in a live browser this session — the browser automation
+  tool's window-resize didn't take effect in this environment. The interaction was
+  confirmed to work for every other flow (theme toggle, API-key generate/reveal/revoke,
+  log filtering, Settings tabs); the mobile breakpoint itself is standard Tailwind
+  responsive utility classes, not custom logic. Worth a manual spot-check next session.
 
 ## Phase checklist
 
 - [x] Phase 0 — scaffold (pnpm, turbo, eslint/tsconfig pkgs, husky/commitlint; apps green)
 - [x] Phase 1 — API contract pipeline (OpenAPI, ADR-0004) + per-app env validation
       (ADR-0005)
-- [ ] Phase 2 — Clerk (2 FE apps) + backend guard (networkless) + `@Public()`
-- [ ] Phase 3 — Neon + Drizzle (global DatabaseModule, schema, migrations)
-- [ ] Phase 4 — Cache (Redis + LRU) behind a port
-- [ ] Phase 5 — api-keys context (flagship, HMAC hashing)
-- [ ] Phase 6 — ingestion + LogWriter port + quota
-- [ ] Phase 7 — query (CQRS) + dashboard wiring
-- [ ] Phase 8 — infra (docker, compose, reverse proxy, CI/CD)
-- [ ] Phase 9 — portfolio docs
+- [x] Phase 2 — UI foundation (`packages/ui`, landing, dashboard shell + pages, ADR-0006)
+- [ ] Phase 3 — Auth: Clerk (2 FE apps) + tenant-aware backend guard (networkless) +
+      `@Public()` + `AuthContext` (ADR-0006)
+- [ ] Phase 4 — Neon + Drizzle (global DatabaseModule, `tenants`/`memberships` + domain
+      schema, migrations)
+- [ ] Phase 5 — Cache (Redis + LRU) behind a port
+- [ ] Phase 6 — api-keys context (flagship, tenant-scoped, HMAC hashing)
+- [ ] Phase 7 — ingestion + LogWriter port + quota
+- [ ] Phase 8 — query (CQRS) + wire live data into the Logs/API-keys UI
+- [ ] Phase 9 — infra (docker, compose, reverse proxy, CI/CD)
+- [ ] Phase 10 — portfolio docs
 
 ## Decision log (ADR index)
 

@@ -66,6 +66,15 @@ These are settled. Do not re-litigate without writing a new ADR that supersedes.
   shared **framework-agnostic runtime value** (e.g. `API_KEY_HEADER`, `LOG_LEVELS`
   constants/enums) — never DTOs, interfaces, or framework code. Do not create it ahead of
   that need.
+- **Tenancy: ownership key is `tenantId`, never `userId` (ADR-0006).** Every resource
+  (API keys, logs, quota) belongs to a tenant (workspace). Each user is auto-provisioned a
+  personal, single-member tenant on first auth. `userId` is kept only for audit ("who
+  acted"), never as an ownership/filter key.
+- **Only the identity-resolving guard (`iam` context) may touch Clerk user/org concepts.**
+  No other bounded context imports Clerk types or calls Clerk directly — every other
+  context consumes the resolved `AuthContext { tenantId, userId, role }` only.
+- **All data queries filter by `tenantId`.** A handler that filters by `userId` instead is
+  a bug, not a style choice — see ADR-0006.
 
 ## DDD rules (tactical DDD + CQRS)
 
@@ -116,6 +125,10 @@ These are settled. Do not re-litigate without writing a new ADR that supersedes.
 - Lang/lint: typescript 6.0.3, eslint 10.8.0, typescript-eslint 8.65.0
 - Frontend: next 16.2.12, react / react-dom 19.2.8
 - Backend: @nestjs/* 11.1.28 (cli 11.0.24), rxjs 7.8.2, reflect-metadata 0.2.2
+- Design system (`packages/ui`): tailwindcss 4.3.3, @tailwindcss/postcss 4.3.3,
+  tw-animate-css, @radix-ui/react-* (dialog, alert-dialog, dropdown-menu, select, tabs,
+  tooltip, label, separator, avatar, slot), class-variance-authority, clsx, tailwind-merge,
+  lucide-react, next-themes, sonner — see tech-stack.md for exact versions
 - To be recorded when added: @clerk/nextjs, @clerk/backend, drizzle-orm, drizzle-kit,
   ioredis, @tanstack/react-query
 
@@ -153,21 +166,33 @@ CLAUDE.md         # this file
 
 ## Roadmap (phases — each has a Definition of Done)
 
+Re-sequenced after Phase 1: the UI shell is built before auth/data so every later phase
+wires real data into an already-designed interface, instead of designing UI and logic at
+the same time. Standing preference — keep building this way: UI shell first, then wire
+each feature's real data into the existing UI as its phase lands.
+
 - **Phase 0 — Monorepo scaffold:** pnpm + turbo + eslint/tsconfig packages + husky /
   commitlint / lint-staged; empty apps build & lint green.
 - **Phase 1 — API contract pipeline + per-app env:** OpenAPI-generated contract
   (`apps/api` → `openapi.json` → FE codegen), per-app env validation (`api`:
   `@nestjs/config` + class-validator; Next apps: t3-env). See ADR-0004, ADR-0005.
-- **Phase 2 — Auth:** Clerk on both FE apps + backend `ClerkAuthGuard` (networkless) +
-  `@Public()` decorator.
-- **Phase 3 — DB:** Neon + Drizzle; global `DatabaseModule`, schema, versioned migrations.
-- **Phase 4 — Cache:** Redis + LRU behind a `Cache` port.
-- **Phase 5 — `api-keys` context (flagship):** full DDD, HMAC hashing,
+- **Phase 2 — UI foundation:** `packages/ui` design system (Tailwind + shadcn/ui/Radix),
+  landing marketing page, dashboard app shell + key pages (Overview, API keys, Logs,
+  Settings, static `/sign-in`/`/sign-up`) — all static, mock/view-model data, no auth, no
+  API calls. Tenancy model recorded in ADR-0006.
+- **Phase 3 — Auth:** Clerk on both FE apps + backend `ClerkAuthGuard` (networkless) +
+  `@Public()` decorator; the guard lazy-provisions a personal tenant + membership on first
+  auth and exposes `AuthContext { tenantId, userId, role }` (ADR-0006).
+- **Phase 4 — DB:** Neon + Drizzle; global `DatabaseModule`, `tenants`/`memberships` +
+  domain schema, versioned migrations.
+- **Phase 5 — Cache:** Redis + LRU behind a `Cache` port.
+- **Phase 6 — `api-keys` context (flagship):** full DDD, tenant-scoped, HMAC hashing,
   create/list/revoke/regenerate, API-key auth guard. Best test coverage in the repo.
-- **Phase 6 — `ingestion` context:** `LogWriter` port (Postgres impl) + quota enforcement.
-- **Phase 7 — `query` context:** CQRS read side + dashboard wiring (TanStack Query).
-- **Phase 8 — Infra:** Dockerfiles (`turbo prune`), compose, reverse proxy, GitHub Actions.
-- **Phase 9 — Portfolio docs:** ADR set, context map, README, architecture write-up.
+- **Phase 7 — `ingestion` context:** `LogWriter` port (Postgres impl) + quota enforcement.
+- **Phase 8 — `query` context:** CQRS read side; wire live data into the Logs/API-keys UI
+  built in Phase 2 (TanStack Query).
+- **Phase 9 — Infra:** Dockerfiles (`turbo prune`), compose, reverse proxy, GitHub Actions.
+- **Phase 10 — Portfolio docs:** ADR set, context map, README, architecture write-up.
 
 ## Commands (fill in as they become real)
 

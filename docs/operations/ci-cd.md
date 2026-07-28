@@ -1,9 +1,9 @@
 # CI/CD
 
 > Status: Designed
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [deployment](./deployment.md), Phase 8
+> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [deployment](./deployment.md), Phase 9
 
-Target pipeline design. **No `.github/workflows/` exists yet** — this is what Phase 8
+Target pipeline design. **No `.github/workflows/` exists yet** — this is what Phase 9
 implements.
 
 ## Pipeline stages
@@ -37,4 +37,4 @@ flowchart LR
 openapi:generate` and fails the build if it produces a diff against the committed
   `apps/api/openapi.json`. This is what actually enforces the "DTOs are the source of
   truth" rule in ADR-0004; today it's enforced by convention/review only. Deferred to
-  Phase 8 (no `.github/workflows/` exists yet).
+  Phase 9 (no `.github/workflows/` exists yet).

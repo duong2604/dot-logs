@@ -50,7 +50,8 @@ coding:
 
 ## Tests
 
-- Domain and application logic are unit-tested. The flagship `api-keys` context (Phase 5)
+- Domain and application logic are unit-tested. The flagship `api-keys` context (Phase 6)
   should carry the strongest coverage in the repo — it's the primary portfolio signal.
-- No test framework is wired yet (Phase 0 has no business logic to test). This section
-  will be filled in when Phase 3+ introduces the first real logic.
+- No test framework is wired yet (Phases 0–2 have no business logic to test — Phase 2 is
+  a static UI shell only). This section will be filled in when Phase 4+ introduces the
+  first real logic.
