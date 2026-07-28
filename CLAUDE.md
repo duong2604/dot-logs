@@ -16,14 +16,24 @@ in the MVP. Do not add out-of-scope signals without an ADR.
 ## How you (the agent) must work — rituals
 
 1. **Start of every session:** read this file, then `docs/PROGRESS.md`.
-2. **Work one phase at a time** (see Roadmap). Do NOT jump ahead or scaffold future phases.
-3. **End of every session/phase:** update `docs/PROGRESS.md` — tick done items, write a
-   3–5 line session summary, list open questions. This is how future sessions avoid
-   re-doing or forgetting work.
-4. **Significant/irreversible decision → new ADR** in `docs/adr/` using `0000-template.md`.
-   Add it to the ADR index in `PROGRESS.md`. Reference the ADR id in relevant code comments.
-5. **Small, phase-scoped commits.** Conventional Commits. Never commit secrets or `.env`.
-6. **If a request conflicts with the rules or decisions below, STOP and ask.** Do not
+2. **Work one phase/task at a time** (see Roadmap). Do NOT jump ahead or scaffold future work.
+3. **Review gate:** for EVERY phase/task, propose a plan (scope, files touched, docs
+   impacted, blast radius) and STOP for owner approval before writing code or docs.
+4. **Start of task:** mark it in-progress in `docs/PROGRESS.md`.
+5. **End of every session/task:** update `docs/PROGRESS.md` — tick done items, write a
+   3–5 line summary, list open questions.
+6. **Documentation Definition of Done** — a task is not done until the relevant docs are
+   updated in the SAME commit:
+   - structure change → `docs/architecture/project-structure.md`
+   - flow change → the relevant `docs/flows/*.md`
+   - new domain concept → `docs/domain/glossary.md` or the relevant bounded-context doc
+   - significant/irreversible decision → new ADR in `docs/adr/` (see `docs/adr/README.md`)
+   - dependency/stack change → `docs/architecture/tech-stack.md` + this file's
+     "Pinned versions" + an ADR
+   - auth/secrets/deploy change → `docs/security/*.md` or `docs/operations/*.md`
+     Full detail: `docs/engineering/agent-workflow.md`.
+7. **Small, phase-scoped commits.** Conventional Commits. Never commit secrets or `.env`.
+8. **If a request conflicts with the rules or decisions below, STOP and ask.** Do not
    silently deviate.
 
 ## Non-negotiable decisions (the "don't go off track" list)
@@ -112,7 +122,15 @@ packages/
   eslint-config/
   typescript-config/
 docs/
+  README.md       # docs-as-code index
   adr/            # architecture decision records
+  engineering/    # documentation standard, agent workflow, coding & git conventions
+  architecture/   # overview, project structure, context map, tech stack
+  domain/         # glossary + per-bounded-context docs
+  flows/          # business + code-execution flow docs
+  security/       # threat model, auth, secrets, data classification
+  operations/     # deployment, environments, CI/CD, runbooks
+  templates/      # ADR/feature-design/data-flow/bounded-context/runbook templates
   PROGRESS.md     # living state tracker
 CLAUDE.md         # this file
 .docker/ .github/workflows/

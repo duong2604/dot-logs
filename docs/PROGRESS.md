@@ -10,23 +10,23 @@
 
 ## Last session summary
 
-- Scaffolded the full monorepo: pnpm workspaces + Turborepo, `packages/typescript-config`
-  and `packages/eslint-config` (flat config, TS strict), empty-but-buildable
-  `apps/landing` (port 3000) + `apps/dashboard` (port 3001) (Next.js 16 App Router
-  placeholders) and `apps/api` (port 4000, NestJS 11 with a single `GET /health` route,
-  express adapter, no business logic).
-- Wired husky + commitlint (Conventional Commits) + lint-staged (Prettier on staged
-  files), `.editorconfig`, `.npmrc`, `.gitignore`, conventions borrowed from
-  vndevteam/nestjs-turbo.
-- `pnpm install`, `pnpm build`, `pnpm lint` all verified green from a clean state
-  (removed `node_modules`/build outputs and re-ran). Smoke-tested the compiled API:
-  `GET /health` → `200 {"status":"ok"}`.
-- Deliberate deviations from the reference repo (see Open questions for why): pinned
-  `typescript` to `6.0.3` instead of the newly-released `7.x` line, kept full
-  `strict`/`strictNullChecks` in `typescript-config/nestjs.json` (CLAUDE.md bans `any`
-  in domain/application layers — no reason to relax strictness project-wide), dropped
-  the reference's pre-push branch-naming hook (repo doesn't use that branch workflow),
-  and used the plain `tsc` Nest builder (no SWC) to keep Phase 0 dependencies minimal.
+- Established the docs-as-code system: `docs/{engineering,architecture,domain,flows,
+security,operations,templates}/`, each with a `README.md` index, a standard header
+  (Status/Last updated/Owner/Reviewers/Related) on every doc, and Mermaid-only diagrams.
+- Backfilled truthful current-state docs for Phase 0 (`overview.md`,
+  `project-structure.md`, `context-map.md`, `tech-stack.md`, `domain/glossary.md`) and
+  Designed-status docs for the two flows/security/ops areas already designed
+  (`flows/human-auth.md`, `flows/api-key-and-ingestion.md`, threat model, auth, secrets,
+  data classification, deployment, environments, CI/CD) — nothing marked "Implemented"
+  beyond what Phase 0 actually built.
+- Mirrored the critical agent rules (review gate, PROGRESS.md start/end ritual,
+  Documentation Definition of Done, tech-stack accuracy) into `CLAUDE.md` → "How you
+  must work"; full detail lives in `docs/engineering/agent-workflow.md`.
+- Moved the ADR index out of this file into `docs/adr/README.md` (single source of
+  truth); this file now links to it instead of duplicating the table.
+- Per-context (`domain/<context>.md`) and per-flow docs not covered above are filled in
+  incrementally as each phase lands, using `docs/templates/bounded-context.md` /
+  `data-flow.md` — not created ahead of time.
 
 ## Open questions / decisions pending
 
@@ -38,9 +38,6 @@
 - `typescript-eslint@8.65.0` (latest stable) only supports `typescript <6.1.0`, so
   `typescript` is pinned to `6.0.3` repo-wide rather than the newly-published `7.x`
   line. Revisit the pin once `typescript-eslint` publishes support for TS 7.
-- ADR docs (`0000-template.md`, `0001`–`0003`) currently live directly under `docs/`,
-  not `docs/adr/` as the target layout in CLAUDE.md describes. Not touched this
-  session (out of scope for Phase 0) — worth a quick move before Phase 9 docs pass.
 - lint-staged only runs Prettier on staged files (not `eslint --fix`): ESLint 9+ flat
   config resolves a single config by searching upward from the process's CWD, and git
   hooks run from the repo root where there is no root-level `eslint.config.mjs` — real
@@ -61,8 +58,4 @@
 
 ## Decision log (ADR index)
 
-- ADR-0001 — API key hashing: HMAC-SHA256, not argon2 — accepted
-- ADR-0002 — Own the API-key primitive vs Clerk machine tokens — accepted
-- ADR-0003 — Self-host Redis in docker-compose vs Upstash — accepted
-
-<!-- Add new ADRs here as they are written. -->
+See [docs/adr/README.md](./adr/README.md) — canonical ADR index, not duplicated here.
