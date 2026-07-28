@@ -50,8 +50,10 @@ flowchart LR
 
 - Solid arrows above are synchronous calls (guard checks, use-case orchestration) within
   a single request.
-- Dashed arrows are cross-context, asynchronous, and go through **domain events** or
-  `packages/contracts` types only — never a direct import of another context's `domain/`
-  layer. See CLAUDE.md → "DDD rules" for the full dependency-direction rule.
+- Dashed arrows are cross-context, asynchronous, and go through **domain events** only —
+  never a direct import of another context's `domain/` layer. Event payload types are
+  owned and exported by the publishing context (no shared package needed inside a single
+  NestJS app — see ADR-0004). See CLAUDE.md → "DDD rules" for the full dependency-direction
+  rule.
 - `ApiKeyUsed` (last-used tracking) is deliberately **not** a domain event — see CLAUDE.md
   → "Context-specific modeling notes" for why (handled via Redis + batched writes instead).

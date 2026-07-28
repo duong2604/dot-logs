@@ -30,3 +30,11 @@ flowchart LR
   [git-workflow.md](../engineering/git-workflow.md)).
 - Rollback mechanism — tracked as a Planned runbook, see
   [runbooks/README.md](./runbooks/README.md).
+
+## Planned (not yet implemented)
+
+- **`openapi.json` staleness check** — CI step that runs `pnpm --filter api
+openapi:generate` and fails the build if it produces a diff against the committed
+  `apps/api/openapi.json`. This is what actually enforces the "DTOs are the source of
+  truth" rule in ADR-0004; today it's enforced by convention/review only. Deferred to
+  Phase 8 (no `.github/workflows/` exists yet).

@@ -25,8 +25,9 @@ coding:
   Nest, no Drizzle, no crypto libs) — it's plain TypeScript + ports.
 - No anemic models — behaviour and invariants live on aggregates/value objects, not
   scattered across services.
-- Cross-context communication only via domain events or `packages/contracts` — never a
-  deep import into another context's `domain/`.
+- Cross-context communication only via domain events — never a deep import into another
+  context's `domain/`. There is no shared cross-context DTO package (ADR-0004); event
+  payload types are owned and exported by the publishing context.
 
 ## Linting & formatting
 

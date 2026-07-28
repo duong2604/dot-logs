@@ -54,9 +54,18 @@ These are settled. Do not re-litigate without writing a new ADR that supersedes.
   Add a `@Public()` decorator + `Reflector` so public routes skip the Clerk guard.
 - **Drizzle** ORM with **versioned migrations** (`drizzle-kit generate` + `migrate`).
   `push` is dev-only, never prod.
-- **`packages/contracts` (Zod) is the single source of truth** for DTOs/types shared
-  between frontend and backend. Both sides import from it. No hand-duplicated types.
-- **Env is validated with Zod at boot** (fail-fast). No scattered `process.env.X!`.
+- **OpenAPI-generated contract, no shared DTO package (ADR-0004).** `apps/api` owns DTOs
+  (class-validator + `@nestjs/swagger` `@ApiProperty`) and is the source of truth; it emits
+  a committed `openapi.json`. Each Next app generates its own types from `openapi.json`
+  (`openapi-typescript`) and builds internal view models on top — FE owns FE interfaces,
+  BE owns BE DTOs.
+- **Env is validated per-app at boot, fail-fast (ADR-0005).** Next apps validate via t3-env
+  (Zod); `apps/api` validates via `@nestjs/config` + a class-validator
+  `EnvironmentVariables` class. No scattered `process.env.X!`.
+- **`packages/shared` does not exist yet (YAGNI).** Reserved for the first genuinely
+  shared **framework-agnostic runtime value** (e.g. `API_KEY_HEADER`, `LOG_LEVELS`
+  constants/enums) — never DTOs, interfaces, or framework code. Do not create it ahead of
+  that need.
 
 ## DDD rules (tactical DDD + CQRS)
 
@@ -68,14 +77,17 @@ These are settled. Do not re-litigate without writing a new ADR that supersedes.
     domain via ports.
   - `infrastructure/` — adapters implementing ports (Drizzle repos, HMAC hasher, Redis
     cache, Clerk client, key generator).
-  - `interface/` — controllers, guards, request/response DTOs (mapped from `contracts`).
+  - `interface/` — controllers, guards, request/response DTOs (class-validator +
+    `@nestjs/swagger` — these DTOs are the source of truth for the generated OpenAPI
+    contract, see ADR-0004).
 - **No anemic models.** Behaviour and invariants live in the domain (aggregate methods, VO
   constructors), not in services. A domain object that is only getters/setters is a bug.
 - **Value objects** are immutable and self-validating (`KeyPrefix`, `HashedSecret`,
   `LogLevel`, …).
 - **Aggregates** guard invariants. `ApiKey` is the flagship aggregate.
-- Cross-context communication only via published **domain events** or `contracts` — never
-  import another context's internal domain directly.
+- Cross-context communication only via published **domain events** — never import another
+  context's internal domain directly. Event payload types are owned and exported by the
+  publishing context (no shared package needed inside a single NestJS app).
 
 ### Context-specific modeling notes (learned decisions — do NOT "fix" these)
 
@@ -117,7 +129,8 @@ apps/
   dashboard/      # Next.js admin dashboard
   api/            # NestJS backend (bounded contexts inside src/modules)
 packages/
-  contracts/      # Zod schemas = shared DTOs/types (FE <-> BE)
+  shared/         # (not yet created, YAGNI) framework-agnostic constants/enums only —
+                  # never DTOs/interfaces, see ADR-0004
   sdk/            # @dotlogs/sdk — client SDK customers embed to send logs
   ui/             # shared React components
   nest-common/    # shared NestJS building blocks (base classes, decorators, filters)
@@ -142,7 +155,9 @@ CLAUDE.md         # this file
 
 - **Phase 0 — Monorepo scaffold:** pnpm + turbo + eslint/tsconfig packages + husky /
   commitlint / lint-staged; empty apps build & lint green.
-- **Phase 1 — contracts + env:** `packages/contracts` (Zod) + a Zod-based env validation.
+- **Phase 1 — API contract pipeline + per-app env:** OpenAPI-generated contract
+  (`apps/api` → `openapi.json` → FE codegen), per-app env validation (`api`:
+  `@nestjs/config` + class-validator; Next apps: t3-env). See ADR-0004, ADR-0005.
 - **Phase 2 — Auth:** Clerk on both FE apps + backend `ClerkAuthGuard` (networkless) +
   `@Public()` decorator.
 - **Phase 3 — DB:** Neon + Drizzle; global `DatabaseModule`, schema, versioned migrations.

@@ -8,19 +8,22 @@ at this scale.
 
 ## Env var matrix
 
-Validated with Zod at boot (Phase 1) — fail fast, no scattered `process.env.X!`. Values
-below are **planned**; none of the Phase 2+ rows are consumed by any code yet.
+Validated per app at boot, fail fast — no scattered `process.env.X!` (ADR-0005).
+`apps/api` validates via `@nestjs/config` + a class-validator `EnvironmentVariables`
+class; the Next apps validate via t3-env (Zod). Values below marked **Phase 2+** are
+**planned**; none of those rows are consumed by any code yet.
 
-| Variable                | App                     | Dev source                          | Prod source                                | Lands in                                    |
-| ----------------------- | ----------------------- | ----------------------------------- | ------------------------------------------ | ------------------------------------------- |
-| `NODE_ENV`              | all                     | `.env` (`development`)              | VPS env / compose (`production`)           | Phase 0 (already in `turbo.json` globalEnv) |
-| `PORT`                  | api, dashboard, landing | `.env` (3000/3001/4000)             | compose service env                        | Phase 0 (already implemented)               |
-| `CLERK_SECRET_KEY`      | api                     | local `.env`                        | GitHub secret → VPS env                    | Phase 2                                     |
-| `CLERK_PUBLISHABLE_KEY` | dashboard, landing      | local `.env`                        | build-time env                             | Phase 2                                     |
-| `CLERK_JWT_KEY`         | api                     | local `.env` (JWKS/PEM)             | GitHub secret → VPS env                    | Phase 2                                     |
-| `DATABASE_URL`          | api                     | local `.env` (Neon dev branch)      | GitHub secret → VPS env (Neon prod branch) | Phase 3                                     |
-| `REDIS_URL`             | api                     | local `.env` (docker-compose Redis) | compose internal network                   | Phase 4                                     |
-| `API_KEY_PEPPER`        | api                     | local `.env`                        | GitHub secret → VPS env                    | Phase 5                                     |
+| Variable                 | App                | Dev source                             | Prod source                                | Lands in                                                   |
+| ------------------------ | ------------------ | -------------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| `NODE_ENV`               | api                | `.env` (`development`)                 | VPS env / compose (`production`)           | Phase 0/1 (validated via `EnvironmentVariables`, ADR-0005) |
+| `PORT`                   | api                | `.env` (4000)                          | compose service env                        | Phase 0/1 (validated via `EnvironmentVariables`, ADR-0005) |
+| `NEXT_PUBLIC_SERVER_URI` | dashboard          | `.env.local` (`http://localhost:4000`) | build-time env                             | Phase 1 (validated via `env.ts`/t3-env, ADR-0005)          |
+| `CLERK_SECRET_KEY`       | api                | local `.env`                           | GitHub secret → VPS env                    | Phase 2                                                    |
+| `CLERK_PUBLISHABLE_KEY`  | dashboard, landing | local `.env`                           | build-time env                             | Phase 2                                                    |
+| `CLERK_JWT_KEY`          | api                | local `.env` (JWKS/PEM)                | GitHub secret → VPS env                    | Phase 2                                                    |
+| `DATABASE_URL`           | api                | local `.env` (Neon dev branch)         | GitHub secret → VPS env (Neon prod branch) | Phase 3                                                    |
+| `REDIS_URL`              | api                | local `.env` (docker-compose Redis)    | compose internal network                   | Phase 4                                                    |
+| `API_KEY_PEPPER`         | api                | local `.env`                           | GitHub secret → VPS env                    | Phase 5                                                    |
 
 ## Rules
 

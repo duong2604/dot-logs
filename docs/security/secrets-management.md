@@ -7,7 +7,8 @@
 
 Secrets never enter git. `.gitignore` excludes `.env` and `.env.*` (except
 `.env.example`, which holds variable names only, no values). This is enforced by
-convention today; Phase 1's Zod env validation makes missing/malformed secrets fail fast
+convention today; Phase 1's per-app env validation (`@nestjs/config` + class-validator in
+`apps/api`, t3-env in the Next apps — ADR-0005) makes missing/malformed secrets fail fast
 at boot rather than silently.
 
 ## Inventory
