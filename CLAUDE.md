@@ -86,6 +86,17 @@ These are settled. Do not re-litigate without writing a new ADR that supersedes.
 - Deploy: single VPS, Docker Compose (api + dashboard + landing + redis + reverse proxy),
   CI/CD via GitHub Actions → GHCR → SSH deploy.
 
+## Pinned versions & runtime
+
+- Runtime: Node 22 LTS, pnpm 11.10.0, turbo 2.10.7
+- Lang/lint: typescript 6.0.3, eslint 10.8.0, typescript-eslint 8.65.0
+- Frontend: next 16.2.12, react / react-dom 19.2.8
+- Backend: @nestjs/* 11.1.28 (cli 11.0.24), rxjs 7.8.2, reflect-metadata 0.2.2
+- To be recorded when added: @clerk/nextjs, @clerk/backend, drizzle-orm, drizzle-kit,
+  ioredis, @tanstack/react-query
+
+Rule: no major version bumps without an ADR.
+
 ## Monorepo layout (target)
 
 ```

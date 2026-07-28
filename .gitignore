@@ -24,7 +24,7 @@ coverage
 out/
 build
 dist
-tsconfig.tsbuildinfo
+*.tsbuildinfo
 next-env.d.ts
 
 # IDEs and editors
