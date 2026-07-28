@@ -1,0 +1,74 @@
+# Architecture Overview
+
+> Status: Designed
+> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [tech-stack](./tech-stack.md), [context-map](./context-map.md), ADR-0002, ADR-0003
+
+C4-style context and container views, expressed as Mermaid flowcharts (Mermaid's native
+`C4Context` diagram type is unreliable on GitHub's renderer, so plain flowcharts with C4
+semantics are used instead — see
+[documentation-standard.md](../engineering/documentation-standard.md)).
+
+**Doc status note:** this doc describes the target architecture. As of Phase 0, `landing`,
+`dashboard`, and `api` exist only as empty, buildable skeletons (no business logic, no
+integrations). Every node below is labeled with its real status — read the labels, not
+just the shapes.
+
+## Context view
+
+Who/what talks to Dot Logs as a whole, and what external system it depends on.
+
+```mermaid
+flowchart TB
+    user(("Dashboard User"))
+    logapp(("Log-emitting Application"))
+    dotlogs["Dot Logs<br/>log monitoring SaaS"]
+    clerk["Clerk<br/>(external auth provider)"]
+
+    user -->|signs in, manages API keys, views logs| dotlogs
+    logapp -->|sends logs via API key + SDK| dotlogs
+    dotlogs -.->|verifies human identity JWT, networkless| clerk
+```
+
+## Container view
+
+What's inside the Dot Logs system boundary.
+
+```mermaid
+flowchart TB
+    user(("Dashboard User"))
+    logapp(("Log-emitting Application"))
+    clerk["Clerk (external)"]
+
+    subgraph dotlogs["Dot Logs"]
+        landing["landing — Next.js<br/>marketing site, port 3000<br/>Status: Implemented (skeleton)"]
+        dashboard["dashboard — Next.js<br/>admin dashboard, port 3001<br/>Status: Implemented (skeleton)"]
+        api["api — NestJS<br/>port 4000<br/>Status: Implemented (health check only)"]
+        pg[("Postgres — Neon<br/>Status: Planned — Phase 3")]
+        redis[("Redis — self-hosted<br/>Status: Planned — Phase 4")]
+    end
+
+    user --> landing
+    user --> dashboard
+    dashboard -->|REST, Clerk JWT — Planned, Phase 2| api
+    logapp -->|REST, API key auth — Planned, Phase 6| api
+    dashboard -.->|sign in/up — Planned, Phase 2| clerk
+    api -.->|verify JWT via JWKS, networkless — Planned, Phase 2| clerk
+    api --> pg
+    api --> redis
+```
+
+## Container notes
+
+| Container   | Tech                        | Status                          | Notes                                                                                                                            |
+| ----------- | --------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `landing`   | Next.js 16 App Router       | Implemented (skeleton)          | Placeholder page only, port 3000                                                                                                 |
+| `dashboard` | Next.js 16 App Router       | Implemented (skeleton)          | Placeholder page only, port 3001                                                                                                 |
+| `api`       | NestJS 11, Express adapter  | Implemented (health check only) | `GET /health` → `{"status":"ok"}`, port 4000                                                                                     |
+| Postgres    | Neon (managed) via Drizzle  | Planned — Phase 3               | See [tech-stack.md](./tech-stack.md)                                                                                             |
+| Redis       | Self-hosted, docker-compose | Planned — Phase 4               | ioredis over TCP, co-located with `api` — ADR-0003                                                                               |
+| Clerk       | External SaaS               | Planned — Phase 2               | Networkless JWT verification only, no per-request network call — ADR-0002 for why we don't use Clerk machine tokens for API keys |
+
+## Bounded contexts inside `api`
+
+`api` will host five bounded contexts (`iam`, `api-keys`, `ingestion`, `query`, `quota`)
+as internal modules, not separate deployables. See [context-map.md](./context-map.md).
