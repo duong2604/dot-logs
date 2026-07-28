@@ -31,7 +31,9 @@ in the MVP. Do not add out-of-scope signals without an ADR.
    - dependency/stack change → `docs/architecture/tech-stack.md` + this file's
      "Pinned versions" + an ADR
    - auth/secrets/deploy change → `docs/security/*.md` or `docs/operations/*.md`
-     Full detail: `docs/engineering/agent-workflow.md`.
+
+   Full detail: `docs/engineering/agent-workflow.md`.
+
 7. **Small, phase-scoped commits.** Conventional Commits. Never commit secrets or `.env`.
 8. **If a request conflicts with the rules or decisions below, STOP and ask.** Do not
    silently deviate.
