@@ -33,3 +33,23 @@ class; the Next apps validate via t3-env (Zod). Values below marked **Phase 2+**
   see [secrets-management.md](../security/secrets-management.md).
 - No staging environment is planned. If one becomes necessary, it needs an ADR (new
   infra, new cost, new deploy target).
+
+## Local dev vs. build/CI — clean-checkout builds must not require a `.env`
+
+- **Local dev:** copy the relevant app's `.env.example` to `.env.local` (Next apps) or
+  `.env` (`apps/api`) and fill in real values. `next dev` / `nest start` validate these
+  for real and fail fast if missing/invalid — this is the whole point of ADR-0005.
+- **`pnpm build` / CI:** must be green on a clean checkout with **no** `.env`/`.env.local`
+  present — required for CI and for any contributor's first clone. The two Next apps'
+  `build` script sets `SKIP_ENV_VALIDATION=1` (via `cross-env`, for Windows/POSIX
+  portability) before invoking `next build`. `env.ts` reads this into
+  `skipValidation: !!process.env.SKIP_ENV_VALIDATION` — when set, t3-env returns raw
+  `process.env` without validating, which is safe here because Next only _imports_
+  `env.ts` during static page-data collection; it does not execute the actual data-fetch
+  at build time for a dynamic route.
+- **This flag never reaches a running server.** `dev` and `start` scripts do not set
+  `SKIP_ENV_VALIDATION`, so `next dev`/`next start` always validate for real — a
+  missing/invalid `NEXT_PUBLIC_SERVER_URI` still fails a real server start.
+- `apps/api` has no equivalent escape hatch: its `EnvironmentVariables` class only
+  declares `NODE_ENV`/`PORT`, both of which have safe defaults (see
+  `src/config/environment-variables.ts`), so its build never needed one.

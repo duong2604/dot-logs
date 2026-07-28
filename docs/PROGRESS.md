@@ -6,8 +6,8 @@
 
 ## Current phase
 
-**Phase 1 — API contract pipeline + per-app env** — status: DONE, awaiting owner review
-before Phase 2
+**Phase 1 — API contract pipeline + per-app env** — status: DONE, including the clean-
+checkout build-reproducibility fix below — owner review before Phase 2 still pending
 
 ## Last session summary
 
@@ -30,7 +30,20 @@ before Phase 2
   repo-wide (`CLAUDE.md` × 5 spots, `context-map.md`, `coding-conventions.md`,
   `environments.md`, `secrets-management.md`, `tech-stack.md`, `project-structure.md`);
   added a Planned note to `ci-cd.md` for the Phase 8 `openapi.json` staleness check.
-- `pnpm build` and `pnpm lint` are green across the whole workspace.
+- **Fix (this session):** `pnpm build` was never actually verified from a clean checkout
+  — with `apps/dashboard/.env.local` present (from the previous session), `next build`
+  passed, but a fresh clone with no `.env` fails at "Collecting page data for /" because
+  `env.ts`'s `createEnv()` throws at import time when `NEXT_PUBLIC_SERVER_URI` is unset.
+  Fixed by adding t3-env's `skipValidation: !!process.env.SKIP_ENV_VALIDATION` escape
+  hatch to both Next apps' `env.ts`, and setting that flag only inside each app's own
+  `build` script via `cross-env` (Windows/POSIX-safe) — never in `dev`/`start`. Added
+  `NEXT_PUBLIC_SERVER_URI`/`SKIP_ENV_VALIDATION` to turbo's `build` task `env` for cache
+  correctness. **Verified**: with `.env.local` moved aside and both vars unset in the
+  shell, `pnpm build` and `pnpm lint` are green from repo root; separately, starting the
+  built dashboard server (`next start`) with the var still missing returns a real 500
+  ("Invalid environment variables") on the first request — runtime fail-fast is intact.
+  Added a rule to `agent-workflow.md` §5: clean-checkout build/lint verification is part
+  of Done for every phase/task, not just this one.
 
 ## Open questions / decisions pending
 

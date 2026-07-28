@@ -48,6 +48,15 @@ domain concept → `glossary.md`/bounded-context doc, significant decision → A
 change → `tech-stack.md` + `CLAUDE.md`, auth/secrets/deploy → `security/*.md` or
 `operations/*.md`.
 
+**Clean-checkout verification is part of Done, not optional polish.** Before marking a
+phase/task done, `pnpm build` and `pnpm lint` must be verified from a clean checkout with
+no local `.env`/`.env.local` present — not just with the developer's own local env files
+already in place. A build that only passes because of the developer's pre-existing local
+setup is not reproducible on a fresh clone or in CI, and is not actually done (see
+`docs/operations/environments.md` → "Local dev vs. build/CI" for the pattern this
+produced: env-validating apps need a build-time escape hatch that never weakens runtime
+validation).
+
 This applies whether the change came from our discussion in-session, or from reviewing an
 external source (e.g. the author's own tutorial transcript/notes) — if the stack or a
 decision changed, the docs change with it, regardless of where the change originated.
