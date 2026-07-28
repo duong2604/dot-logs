@@ -27,6 +27,9 @@ dist
 *.tsbuildinfo
 next-env.d.ts
 
+# Generated FE types (codegen from apps/api/openapi.json — see docs/architecture/tech-stack.md)
+apps/dashboard/generated/
+
 # IDEs and editors
 /.idea
 .project

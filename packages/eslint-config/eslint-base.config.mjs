@@ -19,6 +19,7 @@ export default tsEslint.config(
       '.next/',
       'coverage/',
       'node_modules/',
+      'generated/',
     ],
   },
 );
