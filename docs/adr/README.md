@@ -9,10 +9,12 @@ Canonical ADR index. This replaces the ADR list that previously lived in
 New ADR: copy [`0000-template.md`](./0000-template.md) to `NNNN-short-title.md` (next
 number) and add a row below.
 
-| ADR                                                    | Title                                              | Status   |
-| ------------------------------------------------------ | -------------------------------------------------- | -------- |
-| [0001](./0001-api-key-hashing.md)                      | API key hashing: HMAC-SHA256, not argon2           | Accepted |
-| [0002](./0002-own-api-keys-vs-clerk-machine-tokens.md) | Own the API-key primitive vs. Clerk machine tokens | Accepted |
-| [0003](./0003-self-host-redis-vs-upstash.md)           | Self-host Redis in docker-compose vs. Upstash      | Accepted |
+| ADR                                                    | Title                                                                | Status   |
+| ------------------------------------------------------ | -------------------------------------------------------------------- | -------- |
+| [0001](./0001-api-key-hashing.md)                      | API key hashing: HMAC-SHA256, not argon2                             | Accepted |
+| [0002](./0002-own-api-keys-vs-clerk-machine-tokens.md) | Own the API-key primitive vs. Clerk machine tokens                   | Accepted |
+| [0003](./0003-self-host-redis-vs-upstash.md)           | Self-host Redis in docker-compose vs. Upstash                        | Accepted |
+| [0004](./0004-api-contract-openapi.md)                 | API contract is OpenAPI-generated, no shared DTO package             | Accepted |
+| [0005](./0005-env-validation-per-app.md)               | Environment variables are validated per app, not in a shared package | Accepted |
 
 <!-- Add new ADRs here as they are written. -->
