@@ -1,10 +1,19 @@
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { EnvironmentVariables, NodeEnv } from './config/environment-variables';
+import { buildOpenApiDocument } from './swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  const port = process.env.PORT ? Number(process.env.PORT) : 4000;
-  await app.listen(port);
+  const config = app.get(ConfigService<EnvironmentVariables, true>);
+
+  if (config.get('NODE_ENV') !== NodeEnv.Production) {
+    SwaggerModule.setup('docs', app, buildOpenApiDocument(app));
+  }
+
+  await app.listen(config.get('PORT'));
 }
 
 void bootstrap();
