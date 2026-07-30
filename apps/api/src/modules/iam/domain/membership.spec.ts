@@ -1,12 +1,13 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { describe, expect, it } from 'vitest';
 import { Membership } from './membership';
 
-test('Membership.createOwner produces an owner membership', () => {
-  const membership = Membership.createOwner('tenant-1', 'user-1');
+describe('Membership', () => {
+  it('createOwner produces an owner membership', () => {
+    const membership = Membership.createOwner('tenant-1', 'user-1');
 
-  assert.equal(membership.tenantId, 'tenant-1');
-  assert.equal(membership.userId, 'user-1');
-  assert.equal(membership.role, 'owner');
-  assert.equal(membership.isOwner(), true);
+    expect(membership.tenantId).toBe('tenant-1');
+    expect(membership.userId).toBe('user-1');
+    expect(membership.role).toBe('owner');
+    expect(membership.isOwner()).toBe(true);
+  });
 });
