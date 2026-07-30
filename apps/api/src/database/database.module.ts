@@ -1,14 +1,11 @@
-import { Pool, neonConfig } from '@neondatabase/serverless';
+import { Pool } from '@neondatabase/serverless';
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { drizzle, type NeonDatabase } from 'drizzle-orm/neon-serverless';
-import ws from 'ws';
 import { EnvironmentVariables } from '../config/environment-variables';
 import * as schema from './schema';
 
-neonConfig.webSocketConstructor = ws;
-
-export const DATABASE_CONNECTION = Symbol('DATABASE_CONNECTION');
+export const DATABASE_CONNECTION = 'DATABASE_CONNECTION';
 
 export type Database = NeonDatabase<typeof schema>;
 

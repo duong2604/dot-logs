@@ -36,7 +36,7 @@ export class TenantDrizzleRepository implements TenantRepository {
 
     const tenant = Tenant.createPersonal(randomUUID());
 
-    // ponytail: idempotency is check-then-insert, so two concurrent first
+    // TODO: idempotency is check-then-insert, so two concurrent first
     // requests for the same brand-new user could each create a personal
     // tenant. Upgrade path if that's ever observed: a partial unique index
     // on memberships.user_id scoped to personal tenants, or SELECT ... FOR
