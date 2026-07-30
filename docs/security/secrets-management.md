@@ -1,7 +1,7 @@
 # Secrets Management
 
 > Status: Designed
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: ADR-0001, [threat-model](./threat-model.md), CLAUDE.md (rituals)
+> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: ADR-0001, [threat-model](./threat-model.md), CLAUDE.md (rituals)
 
 ## Rule
 
@@ -13,13 +13,13 @@ at boot rather than silently.
 
 ## Inventory
 
-| Secret                                                  | Where it lives                                              | Lands in |
-| ------------------------------------------------------- | ----------------------------------------------------------- | -------- |
-| HMAC pepper (API key hashing)                           | Server-side env var, never in the database                  | Phase 6  |
-| Clerk secret key / JWKS key                             | Server-side env var (`apps/api`), publishable key in FE env | Phase 3  |
-| Postgres connection string (Neon)                       | Server-side env var                                         | Phase 4  |
-| Redis connection details                                | Server-side env var (internal docker-compose network)       | Phase 5  |
-| GitHub Actions secrets (registry creds, SSH deploy key) | GitHub repo/environment secrets, not files                  | Phase 9  |
+| Secret                                                  | Where it lives                                              | Lands in              |
+| ------------------------------------------------------- | ----------------------------------------------------------- | --------------------- |
+| HMAC pepper (API key hashing)                           | Server-side env var, never in the database                  | Phase 6               |
+| Postgres connection string (Neon)                       | Server-side env var                                         | Phase 3 — implemented |
+| Clerk secret key / JWKS key                             | Server-side env var (`apps/api`), publishable key in FE env | Phase 4               |
+| Redis connection details                                | Server-side env var (internal docker-compose network)       | Phase 5               |
+| GitHub Actions secrets (registry creds, SSH deploy key) | GitHub repo/environment secrets, not files                  | Phase 9               |
 
 ## Local development
 

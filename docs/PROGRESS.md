@@ -6,8 +6,9 @@
 
 ## Current phase
 
-**Phase 2 — UI foundation** — status: DONE — owner review pending. Auth is re-sequenced
-to Phase 3; the full roadmap shift is recorded in CLAUDE.md and below.
+**Phase 3 — Database & tenancy persistence** — status: IN PROGRESS. Re-sequenced before
+Auth (now Phase 4) so the auth guard can lazy-provision tenants against a real schema —
+see CLAUDE.md roadmap and ADR-0006.
 
 ## Last session summary
 
@@ -82,10 +83,10 @@ to Phase 3; the full roadmap shift is recorded in CLAUDE.md and below.
 - [x] Phase 1 — API contract pipeline (OpenAPI, ADR-0004) + per-app env validation
       (ADR-0005)
 - [x] Phase 2 — UI foundation (`packages/ui`, landing, dashboard shell + pages, ADR-0006)
-- [ ] Phase 3 — Auth: Clerk (2 FE apps) + tenant-aware backend guard (networkless) +
+- [ ] Phase 3 — DB: Neon + Drizzle (global DatabaseModule, `tenants`/`memberships` schema,
+      migrations, `TenantRepository`/`MembershipRepository` ports + adapters, ADR-0006/0007)
+- [ ] Phase 4 — Auth: Clerk (2 FE apps) + tenant-aware backend guard (networkless) +
       `@Public()` + `AuthContext` (ADR-0006)
-- [ ] Phase 4 — Neon + Drizzle (global DatabaseModule, `tenants`/`memberships` + domain
-      schema, migrations)
 - [ ] Phase 5 — Cache (Redis + LRU) behind a port
 - [ ] Phase 6 — api-keys context (flagship, tenant-scoped, HMAC hashing)
 - [ ] Phase 7 — ingestion + LogWriter port + quota

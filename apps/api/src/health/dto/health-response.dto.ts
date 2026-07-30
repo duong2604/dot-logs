@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 export class HealthResponseDto {
-  @ApiProperty({ enum: ['ok'], example: 'ok' })
-  status = 'ok' as const;
+  @ApiProperty({ enum: ['ok', 'error'], example: 'ok' })
+  status: 'ok' | 'error' = 'ok';
 }

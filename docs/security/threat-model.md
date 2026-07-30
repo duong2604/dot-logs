@@ -1,11 +1,11 @@
 # Threat Model
 
 > Status: Draft
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [authentication](./authentication.md), [secrets-management](./secrets-management.md), ADR-0001, ADR-0002, ADR-0003
+> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: [authentication](./authentication.md), [secrets-management](./secrets-management.md), ADR-0001, ADR-0002, ADR-0003
 
-Early-stage threat model, written against the Phase 0 skeleton and the Phase 3/6/7
-designs. Revisit and deepen this as each phase actually ships — a threat model for
-unbuilt code is a hypothesis, not a guarantee.
+Early-stage threat model, written against the Phase 0–3 implementation (DB now real; auth
+still design-only) and the Phase 4/6/7 designs. Revisit and deepen this as each phase
+actually ships — a threat model for unbuilt code is a hypothesis, not a guarantee.
 
 ## Assets
 
