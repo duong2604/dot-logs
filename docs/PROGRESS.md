@@ -45,6 +45,13 @@ see CLAUDE.md roadmap and ADR-0006.
 - `pnpm build` and `pnpm lint` verified green from a clean checkout (`.env.local` moved
   aside, `SKIP_ENV_VALIDATION`/`NEXT_PUBLIC_SERVER_URI` unset) both before and after the
   bug fixes above.
+- Small follow-up refactor on `feat/adr0006` (still within Phase 3, no phase-status change):
+  namespaced the `iam` DI tokens (`TENANT_REPOSITORY`/`MEMBERSHIP_REPOSITORY` →
+  `'iam.TenantRepository'`/`'iam.MembershipRepository'`) so they won't collide once other
+  contexts add their own repositories, and migrated `apps/api`'s tests from Node's
+  built-in `node:test` runner to Vitest to standardize tooling. No behavior change;
+  `pnpm build`/`lint`/`test` green. Phase 3 itself stays unchecked below — the live-Neon
+  migration + `/health/db` verification are still outstanding, blocked on `apps/api/.env`.
 
 ## Open questions / decisions pending
 

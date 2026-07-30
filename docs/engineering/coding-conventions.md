@@ -52,9 +52,8 @@ coding:
 
 - Domain and application logic are unit-tested. The flagship `api-keys` context (Phase 6)
   should carry the strongest coverage in the repo — it's the primary portfolio signal.
-- `apps/api` uses Node's built-in test runner, not Jest/Vitest — `*.spec.ts` files
-  colocated next to the code they test, run via `node --import tsx --test`
-  (`pnpm --filter api test`). No new dependency: `tsx` is already installed for
-  `openapi:generate`. Wired up in Phase 3 (`iam`'s `Tenant`/`Membership` domain classes are
-  the first real logic in the repo — Phases 0–2 had none, Phase 2 was a static UI shell
-  only).
+- `apps/api` uses **Vitest** — `*.spec.ts` files colocated next to the code they test, run
+  via `vitest run` (`pnpm --filter api test`). Wired up in Phase 3 (`iam`'s
+  `Tenant`/`Membership` domain classes are the first real logic in the repo — Phases 0–2
+  had none, Phase 2 was a static UI shell only); switched from Node's built-in test runner
+  to Vitest shortly after, to standardize on one test runner as more contexts add coverage.
