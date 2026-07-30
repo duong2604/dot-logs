@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Tenant } from './tenant';
+import { Tenant } from './tenant.entity';
 
 describe('Tenant', () => {
   it('createPersonal produces a personal tenant', () => {

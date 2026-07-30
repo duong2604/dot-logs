@@ -6,7 +6,7 @@ import {
   type Database,
 } from '../../../../database/database.module';
 import type { TenantRepository } from '../../domain/ports/tenant-repository.port';
-import { Tenant } from '../../domain/tenant';
+import { Tenant } from '../../domain/tenant.entity';
 import { memberships, tenants } from './schema';
 
 @Injectable()

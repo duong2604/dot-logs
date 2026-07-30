@@ -60,6 +60,24 @@ see CLAUDE.md roadmap and ADR-0006.
   into `DatabaseModule.onModuleDestroy()` for a graceful `pool.end()` on shutdown. No
   behavior change to query/transaction semantics; ADR-0007 needed no edit since the code
   now matches what it already documented. `pnpm build`/`lint`/`test` green.
+- DDD standard alignment on `chore/ddd-standard`: adopted domain-driven-hexagon (DDH) as a
+  pragmatic (YAGNI) reference standard, replacing CLAUDE.md's old blanket "tactical DDD +
+  CQRS" mandate. New `docs/engineering/architecture-standard.md` records adopt /
+  adopt-when-needed (VOs/aggregate/domain-service, deferred to `api-keys` Sprint 6) / skip
+  (CQRS bus, domain events, persistence mappers, Result/Either — each with a named
+  reactivation trigger) buckets; **ADR-0008** (accepted) is the decision record. CLAUDE.md's
+  "DDD rules" section now points at that doc instead of duplicating/contradicting it, and
+  the Phase 6/8 roadmap lines were reworded to match (no `@nestjs/cqrs` bus mandate; Phase 8
+  is CQS, not CQRS). Added `dependency-cruiser` (`apps/api` devDependency, 18.1.0) with
+  `.dependency-cruiser.cjs` forbidding `domain/` → `infrastructure/`/`@nestjs/*`/
+  `drizzle-orm` and any cross-context deep import; wired into `pnpm --filter api lint` via a
+  new `depcruise` script — passes clean on current code (22 modules, 33 deps, 0 violations).
+  Renamed `iam`'s files to DDH suffixes (`tenant.ts`→`tenant.entity.ts`,
+  `membership.ts`→`membership.entity.ts`, `*.drizzle-repository.ts`→`*.repository.ts`,
+  specs renamed to match) and updated every import; adapter **classes** kept their
+  `*DrizzleRepository` names (only files renamed) to avoid colliding with the port
+  interfaces' capability names. Docs + tooling only, no runtime behavior change.
+  `pnpm build`/`lint`/`test` green from a clean checkout (`.env` moved aside/restored).
 
 ## Open questions / decisions pending
 

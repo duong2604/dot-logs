@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Membership } from './membership';
+import { Membership } from './membership.entity';
 
 describe('Membership', () => {
   it('createOwner produces an owner membership', () => {

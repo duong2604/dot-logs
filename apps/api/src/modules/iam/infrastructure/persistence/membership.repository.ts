@@ -4,7 +4,7 @@ import {
   DATABASE_CONNECTION,
   type Database,
 } from '../../../../database/database.module';
-import { Membership } from '../../domain/membership';
+import { Membership } from '../../domain/membership.entity';
 import type { MembershipRepository } from '../../domain/ports/membership-repository.port';
 import { memberships } from './schema';
 
