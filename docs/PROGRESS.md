@@ -52,6 +52,14 @@ see CLAUDE.md roadmap and ADR-0006.
   built-in `node:test` runner to Vitest to standardize tooling. No behavior change;
   `pnpm build`/`lint`/`test` green. Phase 3 itself stays unchecked below — the live-Neon
   migration + `/health/db` verification are still outstanding, blocked on `apps/api/.env`.
+- Fix on `feat/adr0006`: `database.module.ts` had silently drifted from ADR-0007 — the
+  `neonConfig.webSocketConstructor = ws` wiring was missing, so `ws` was an unused
+  dependency and the driver only worked by accident via Node 22's global `WebSocket`.
+  Restored the explicit wiring (module-level, one-time), and split the single provider
+  into a `DATABASE_POOL` → `DATABASE_CONNECTION` pair so the raw `Pool` can be injected
+  into `DatabaseModule.onModuleDestroy()` for a graceful `pool.end()` on shutdown. No
+  behavior change to query/transaction semantics; ADR-0007 needed no edit since the code
+  now matches what it already documented. `pnpm build`/`lint`/`test` green.
 
 ## Open questions / decisions pending
 
