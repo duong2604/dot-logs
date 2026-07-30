@@ -38,3 +38,6 @@ openapi:generate` and fails the build if it produces a diff against the committe
   `apps/api/openapi.json`. This is what actually enforces the "DTOs are the source of
   truth" rule in ADR-0004; today it's enforced by convention/review only. Deferred to
   Phase 9 (no `.github/workflows/` exists yet).
+- **`dependency-cruiser` in CI** — already runs locally via `pnpm --filter api lint`
+  (ADR-0008), but isn't yet a dedicated CI gate. Deferred to Phase 9 along with the rest
+  of the pipeline.
