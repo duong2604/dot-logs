@@ -1,16 +1,19 @@
 # Flow: Human Authentication
 
 > Status: Designed
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [security/authentication](../security/authentication.md), ADR-0002, ADR-0006, Phase 3
+> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: [security/authentication](../security/authentication.md), ADR-0002, ADR-0006, Phase 4
 
-Design for how a Dashboard User authenticates. **No code exists yet** — this is the
-design Phase 3 implements against. The static UI this flow will eventually drive (sign-in
-page, dashboard shell) already exists from Phase 2 — see
+Design for how a Dashboard User authenticates. **The guard itself doesn't exist yet** —
+this is the design Phase 4 implements against. The static UI this flow will eventually
+drive (sign-in page, dashboard shell) already exists from Phase 2 — see
 [ui-architecture.md](../architecture/ui-architecture.md).
 
 The guard described below also lazy-provisions a personal tenant + membership and
 resolves `AuthContext { tenantId, userId, role }` — see ADR-0006 for the tenancy model
-this flow implements against; that detail isn't repeated here since it's not yet built.
+this flow implements against. The `Tenant`/`Membership` persistence and repositories
+(`TenantRepository.createPersonalTenantWithOwner`) already exist as of Phase 3 (see
+[data-model.md](../architecture/data-model.md)); only the guard that calls them is not yet
+built.
 
 ## Business flow
 

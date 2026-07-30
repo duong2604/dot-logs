@@ -1,12 +1,12 @@
 # Authentication
 
 > Status: Designed
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [flows/human-auth](../flows/human-auth.md), [flows/api-key-and-ingestion](../flows/api-key-and-ingestion.md), ADR-0002, ADR-0006, [threat-model](./threat-model.md)
+> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: [flows/human-auth](../flows/human-auth.md), [flows/api-key-and-ingestion](../flows/api-key-and-ingestion.md), ADR-0002, ADR-0006, [threat-model](./threat-model.md)
 
 Dot Logs has two independent authentication mechanisms. They are never mixed — a route
 either authenticates a human via Clerk, or a machine via an API key, never both.
 
-## Human authentication (Phase 3)
+## Human authentication (Phase 4)
 
 - Provider: **Clerk**, used for `apps/dashboard` and `apps/landing`.
 - The backend (`apps/api`) verifies the Clerk-issued JWT **networklessly** — via a
@@ -15,9 +15,10 @@ either authenticates a human via Clerk, or a machine via an API key, never both.
 - Enforcement: a global `ClerkAuthGuard` + `Reflector`-driven `@Public()` decorator so
   specific routes (e.g. `/health`) opt out of auth explicitly rather than every guarded
   route opting in.
-- The guard also lazy-provisions a personal tenant + membership on first auth and
-  resolves `AuthContext { tenantId, userId, role }` — ownership is keyed by `tenantId`,
-  never `userId`. See ADR-0006.
+- The guard also lazy-provisions a personal tenant + membership on first auth (via
+  `TenantRepository.createPersonalTenantWithOwner`, implemented in Phase 3) and resolves
+  `AuthContext { tenantId, userId, role }` — ownership is keyed by `tenantId`, never
+  `userId`. See ADR-0006.
 - Full flow: [flows/human-auth.md](../flows/human-auth.md).
 
 ## Machine authentication (Phase 6/7)

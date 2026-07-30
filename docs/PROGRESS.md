@@ -6,8 +6,9 @@
 
 ## Current phase
 
-**Phase 2 — UI foundation** — status: DONE — owner review pending. Auth is re-sequenced
-to Phase 3; the full roadmap shift is recorded in CLAUDE.md and below.
+**Phase 3 — Database & tenancy persistence** — status: IN PROGRESS. Re-sequenced before
+Auth (now Phase 4) so the auth guard can lazy-provision tenants against a real schema —
+see CLAUDE.md roadmap and ADR-0006.
 
 ## Last session summary
 
@@ -44,6 +45,21 @@ to Phase 3; the full roadmap shift is recorded in CLAUDE.md and below.
 - `pnpm build` and `pnpm lint` verified green from a clean checkout (`.env.local` moved
   aside, `SKIP_ENV_VALIDATION`/`NEXT_PUBLIC_SERVER_URI` unset) both before and after the
   bug fixes above.
+- Small follow-up refactor on `feat/adr0006` (still within Phase 3, no phase-status change):
+  namespaced the `iam` DI tokens (`TENANT_REPOSITORY`/`MEMBERSHIP_REPOSITORY` →
+  `'iam.TenantRepository'`/`'iam.MembershipRepository'`) so they won't collide once other
+  contexts add their own repositories, and migrated `apps/api`'s tests from Node's
+  built-in `node:test` runner to Vitest to standardize tooling. No behavior change;
+  `pnpm build`/`lint`/`test` green. Phase 3 itself stays unchecked below — the live-Neon
+  migration + `/health/db` verification are still outstanding, blocked on `apps/api/.env`.
+- Fix on `feat/adr0006`: `database.module.ts` had silently drifted from ADR-0007 — the
+  `neonConfig.webSocketConstructor = ws` wiring was missing, so `ws` was an unused
+  dependency and the driver only worked by accident via Node 22's global `WebSocket`.
+  Restored the explicit wiring (module-level, one-time), and split the single provider
+  into a `DATABASE_POOL` → `DATABASE_CONNECTION` pair so the raw `Pool` can be injected
+  into `DatabaseModule.onModuleDestroy()` for a graceful `pool.end()` on shutdown. No
+  behavior change to query/transaction semantics; ADR-0007 needed no edit since the code
+  now matches what it already documented. `pnpm build`/`lint`/`test` green.
 
 ## Open questions / decisions pending
 
@@ -82,10 +98,10 @@ to Phase 3; the full roadmap shift is recorded in CLAUDE.md and below.
 - [x] Phase 1 — API contract pipeline (OpenAPI, ADR-0004) + per-app env validation
       (ADR-0005)
 - [x] Phase 2 — UI foundation (`packages/ui`, landing, dashboard shell + pages, ADR-0006)
-- [ ] Phase 3 — Auth: Clerk (2 FE apps) + tenant-aware backend guard (networkless) +
+- [ ] Phase 3 — DB: Neon + Drizzle (global DatabaseModule, `tenants`/`memberships` schema,
+      migrations, `TenantRepository`/`MembershipRepository` ports + adapters, ADR-0006/0007)
+- [ ] Phase 4 — Auth: Clerk (2 FE apps) + tenant-aware backend guard (networkless) +
       `@Public()` + `AuthContext` (ADR-0006)
-- [ ] Phase 4 — Neon + Drizzle (global DatabaseModule, `tenants`/`memberships` + domain
-      schema, migrations)
 - [ ] Phase 5 — Cache (Redis + LRU) behind a port
 - [ ] Phase 6 — api-keys context (flagship, tenant-scoped, HMAC hashing)
 - [ ] Phase 7 — ingestion + LogWriter port + quota

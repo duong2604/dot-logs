@@ -13,7 +13,7 @@ multi-member workspaces later requires a data migration: re-keying every `api_ke
 `logs` row from a user id to a new workspace id, on live data, in a system whose whole
 point is being a trustworthy record of what happened.
 
-This decision has to be made before Phase 4 (DB schema) and Phase 6 (`api-keys`,
+This decision has to be made before Phase 3 (DB schema) and Phase 6 (`api-keys`,
 tenant-scoped) are implemented, because it determines the foreign key every resource
 table carries from day one.
 
@@ -25,7 +25,7 @@ Every resource belongs to a **tenant** (a workspace), identified by `tenantId` �
 - At MVP, each human user is auto-provisioned a **personal** tenant (`kind: 'personal'`,
   single member) the first time they authenticate. There is no "create a workspace" flow
   yet — it happens implicitly.
-- The Phase 3 `iam` guard **lazy-provisions** this tenant + an owner `membership` row on
+- The Phase 4 `iam` guard **lazy-provisions** this tenant + an owner `membership` row on
   first auth, and resolves an `AuthContext { tenantId, userId, role }` for the rest of the
   request. `tenantId` is the ownership/filtering key everywhere; `userId` is retained only
   for audit ("who acted"), never as a filter key.
@@ -40,9 +40,10 @@ Every resource belongs to a **tenant** (a workspace), identified by `tenantId` �
   Organizations, roles, invitations) once orgs actually launch, instead of building an
   invitation/roles system speculatively now.
 
-This ADR records the decision only — no `tenants`/`memberships` table, guard, or
-`AuthContext` exists yet. Phase 3 (Auth) implements the guard and lazy-provisioning;
-Phase 4 (DB) implements the schema.
+This ADR records the decision; as of Phase 3 the `tenants`/`memberships` schema and
+repositories exist (see [data-model.md](../architecture/data-model.md)), but no guard or
+`AuthContext` yet. Phase 4 (Auth) implements the guard and lazy-provisioning on top of
+that schema.
 
 ## Consequences
 
@@ -52,7 +53,7 @@ Phase 4 (DB) implements the schema.
   `query`, `quota`) instead of a per-context judgment call between "user" and "workspace".
 - (+) Keeps the vendor boundary from ADR-0002 consistent: Clerk owns human identity, we
   own the concepts (tenant, membership) that our domain actually reasons about.
-- (−) `iam` must model `tenants` and `memberships` from Phase 3/4 onward even though only
+- (−) `iam` must model `tenants` and `memberships` from Phase 3 onward even though only
   the trivial "personal, single-member" case exists at MVP — more schema than the current
   feature set strictly needs.
 - (−) Every future query/command handler must remember to filter by `tenantId`, not

@@ -1,7 +1,7 @@
 # Tech Stack
 
 > Status: Implemented
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: CLAUDE.md (Pinned versions & runtime), ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005
+> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: CLAUDE.md (Pinned versions & runtime), ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0007
 
 Canonical version table. **This file, `CLAUDE.md` → "Pinned versions & runtime", and the
 lockfile must never disagree** — when the stack changes, update all relevant places in the
@@ -9,7 +9,7 @@ same change (see [agent-workflow.md](../engineering/agent-workflow.md#6-tech-sta
 
 Rule: no major version bumps without an ADR.
 
-## Installed today (Phase 0–2)
+## Installed today (Phase 0–3)
 
 | Layer              | Package                                 | Version        | Where                                                                                                                                                                 |
 | ------------------ | --------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,6 +42,12 @@ Rule: no major version bumps without an ADR.
 | Design system      | `lucide-react`                          | 1.27.0         | `packages/ui`, `apps/dashboard`, `apps/landing` — icons                                                                                                               |
 | Design system      | `next-themes`                           | 0.4.6          | `packages/ui` — light/dark mode (`ThemeProvider`, `ModeToggle`)                                                                                                       |
 | Design system      | `sonner`                                | 2.0.7          | `packages/ui`, `apps/dashboard` — toast notifications                                                                                                                 |
+| ORM                | `drizzle-orm`                           | 0.45.2         | `apps/api` — `neon-serverless` driver, versioned migrations only (ADR-0007)                                                                                           |
+| ORM tooling        | `drizzle-kit`                           | 0.31.10        | `apps/api` (devDependency) — `db:generate` / `db:migrate` scripts                                                                                                     |
+| Database           | `@neondatabase/serverless`              | 1.1.0          | `apps/api` — Neon `Pool` driver over WebSocket (ADR-0007)                                                                                                             |
+| Database           | `ws`                                    | 8.21.1         | `apps/api` — WebSocket constructor for the neon-serverless `Pool` (ADR-0007)                                                                                          |
+| Tooling            | `dotenv`                                | 17.4.2         | `apps/api` (devDependency) — loads `.env` for `drizzle.config.ts` only (Nest's `ConfigModule` loads it independently at app boot)                                     |
+| Testing            | `vitest`                                | 4.1.10         | `apps/api` (devDependency) — `*.spec.ts` unit tests, run via `vitest run`                                                                                             |
 | Git hooks          | husky                                   | ^9.1.7         | root                                                                                                                                                                  |
 | Git hooks          | lint-staged                             | ^17.2.0        | root                                                                                                                                                                  |
 | Commit lint        | commitlint + config-conventional        | ^21.x          | root                                                                                                                                                                  |
@@ -55,9 +61,7 @@ pin once `typescript-eslint` publishes support for TS 7 — tracked in
 
 | Layer         | Package                                 | Lands in | Decision recorded in                                         |
 | ------------- | --------------------------------------- | -------- | ------------------------------------------------------------ |
-| Human auth    | `@clerk/nextjs`, `@clerk/backend`       | Phase 3  | networkless JWT verification — see CLAUDE.md non-negotiables |
-| ORM           | `drizzle-orm`, `drizzle-kit`            | Phase 4  | versioned migrations only, `push` is dev-only                |
-| Database      | Postgres (Neon, managed)                | Phase 4  | —                                                            |
+| Human auth    | `@clerk/nextjs`, `@clerk/backend`       | Phase 4  | networkless JWT verification — see CLAUDE.md non-negotiables |
 | Cache         | `ioredis` + self-hosted Redis           | Phase 5  | ADR-0003 (self-host vs Upstash)                              |
 | API keys      | HMAC-SHA256 + server-side pepper        | Phase 6  | ADR-0001 (vs argon2)                                         |
 | API keys      | Own primitive, not Clerk machine tokens | Phase 6  | ADR-0002                                                     |
@@ -78,3 +82,10 @@ pin once `typescript-eslint` publishes support for TS 7 — tracked in
   directly via `transpilePackages: ['@dotlogs/ui']`, consistent with the repo's existing
   minimal-tooling bias (no SWC for `apps/api` either). shadcn/ui components are generated
   as source directly into the package, not installed as an npm dependency.
+- `apps/api/drizzle.config.ts` lives at the app root (drizzle-kit's convention, next to
+  `package.json`), not under `src/` — excluded from `tsconfig.build.json`'s `rootDir`
+  check and outside the `eslint "src/**/*.ts"` glob, since it's a tooling script consumed
+  by drizzle-kit's own esbuild loader, not compiled by `nest build`.
+- No `db:push` script — `drizzle-kit push` is dev-only per CLAUDE.md, deliberately left as
+  a manual `pnpm --filter api exec drizzle-kit push` rather than a script, so it's never
+  something CI or muscle memory reaches for over `db:generate`/`db:migrate`.

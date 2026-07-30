@@ -1,7 +1,7 @@
 # Glossary — Ubiquitous Language
 
 > Status: Draft
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [context-map](../architecture/context-map.md), CLAUDE.md (DDD rules)
+> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: [context-map](../architecture/context-map.md), CLAUDE.md (DDD rules)
 
 Seed vocabulary shared across code, docs, and conversation. Every bounded context should
 use these terms consistently — if code disagrees with this glossary, one of them is wrong.
@@ -12,7 +12,7 @@ design or code, per the Documentation DoD.
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Aggregate**       | A cluster of domain objects treated as a single consistency boundary, guarded by one root entity. `ApiKey` is the flagship aggregate (Phase 6).                                                                                                                                           |
 | **API key**         | A high-entropy (256-bit random) secret issued to a tenant, used to authenticate log-emitting applications against the ingestion endpoint. Not a Clerk machine token — see ADR-0002.                                                                                                       |
-| **AuthContext**     | The resolved identity shape `{ tenantId, userId, role }` the Phase 3 `iam` guard attaches to a request. `tenantId` drives ownership/filtering everywhere; `userId` is kept only for audit. See ADR-0006.                                                                                  |
+| **AuthContext**     | The resolved identity shape `{ tenantId, userId, role }` the Phase 4 `iam` guard attaches to a request. `tenantId` drives ownership/filtering everywhere; `userId` is kept only for audit. See ADR-0006.                                                                                  |
 | **Bounded context** | An explicit boundary within which a domain model is consistent. Dot Logs has five: `iam`, `api-keys`, `ingestion`, `query`, `quota` — see [context-map.md](../architecture/context-map.md).                                                                                               |
 | **Domain event**    | A published fact that something happened in a bounded context, consumed by other contexts asynchronously. Not every state change is a domain event — see `ApiKeyUsed` below.                                                                                                              |
 | **HMAC**            | Hash-based Message Authentication Code. Used with SHA-256 + a server-side pepper to hash API keys at rest — chosen over argon2 because API keys are already high-entropy, not human-chosen passwords. See ADR-0001.                                                                       |
@@ -33,4 +33,6 @@ design or code, per the Documentation DoD.
 ## Not yet coined
 
 Terms that will be added once the relevant context lands: query-side read model
-vocabulary (Phase 8), `iam`-specific terms beyond "owner"/"tenant"/"membership" (Phase 3).
+vocabulary (Phase 8), `iam`-specific terms beyond "owner"/"tenant"/"membership" (Phase 4 —
+the auth guard/`AuthContext`; `Tenant`/`Membership` persistence already exists as of
+Phase 3, see [data-model.md](../architecture/data-model.md)).

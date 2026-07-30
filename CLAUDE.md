@@ -129,8 +129,10 @@ These are settled. Do not re-litigate without writing a new ADR that supersedes.
   tw-animate-css, @radix-ui/react-* (dialog, alert-dialog, dropdown-menu, select, tabs,
   tooltip, label, separator, avatar, slot), class-variance-authority, clsx, tailwind-merge,
   lucide-react, next-themes, sonner — see tech-stack.md for exact versions
-- To be recorded when added: @clerk/nextjs, @clerk/backend, drizzle-orm, drizzle-kit,
-  ioredis, @tanstack/react-query
+- Database (`apps/api`): drizzle-orm 0.45.2, drizzle-kit 0.31.10,
+  @neondatabase/serverless 1.1.0, ws 8.21.1 (neon-serverless driver, ADR-0007), dotenv
+  17.4.2 (drizzle.config.ts only)
+- To be recorded when added: @clerk/nextjs, @clerk/backend, ioredis, @tanstack/react-query
 
 Rule: no major version bumps without an ADR.
 
@@ -180,11 +182,13 @@ each feature's real data into the existing UI as its phase lands.
   landing marketing page, dashboard app shell + key pages (Overview, API keys, Logs,
   Settings, static `/sign-in`/`/sign-up`) — all static, mock/view-model data, no auth, no
   API calls. Tenancy model recorded in ADR-0006.
-- **Phase 3 — Auth:** Clerk on both FE apps + backend `ClerkAuthGuard` (networkless) +
-  `@Public()` decorator; the guard lazy-provisions a personal tenant + membership on first
-  auth and exposes `AuthContext { tenantId, userId, role }` (ADR-0006).
-- **Phase 4 — DB:** Neon + Drizzle; global `DatabaseModule`, `tenants`/`memberships` +
-  domain schema, versioned migrations.
+- **Phase 3 — DB:** Neon + Drizzle; global `DatabaseModule`, `tenants`/`memberships`
+  domain schema, versioned migrations, `TenantRepository`/`MembershipRepository` ports +
+  adapters (ADR-0006, ADR-0007).
+- **Phase 4 — Auth:** Clerk on both FE apps + backend `ClerkAuthGuard` (networkless) +
+  `@Public()` decorator; the guard lazy-provisions a personal tenant + membership (via the
+  Phase 3 repositories) on first auth and exposes `AuthContext { tenantId, userId, role }`
+  (ADR-0006).
 - **Phase 5 — Cache:** Redis + LRU behind a `Cache` port.
 - **Phase 6 — `api-keys` context (flagship):** full DDD, tenant-scoped, HMAC hashing,
   create/list/revoke/regenerate, API-key auth guard. Best test coverage in the repo.

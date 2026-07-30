@@ -1,7 +1,7 @@
 # Coding Conventions
 
 > Status: Accepted
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: CLAUDE.md, [git-workflow](./git-workflow.md)
+> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: CLAUDE.md, [git-workflow](./git-workflow.md)
 
 ## TypeScript
 
@@ -52,6 +52,8 @@ coding:
 
 - Domain and application logic are unit-tested. The flagship `api-keys` context (Phase 6)
   should carry the strongest coverage in the repo — it's the primary portfolio signal.
-- No test framework is wired yet (Phases 0–2 have no business logic to test — Phase 2 is
-  a static UI shell only). This section will be filled in when Phase 4+ introduces the
-  first real logic.
+- `apps/api` uses **Vitest** — `*.spec.ts` files colocated next to the code they test, run
+  via `vitest run` (`pnpm --filter api test`). Wired up in Phase 3 (`iam`'s
+  `Tenant`/`Membership` domain classes are the first real logic in the repo — Phases 0–2
+  had none, Phase 2 was a static UI shell only); switched from Node's built-in test runner
+  to Vitest shortly after, to standardize on one test runner as more contexts add coverage.

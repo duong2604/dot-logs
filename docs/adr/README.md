@@ -1,7 +1,7 @@
 # Architecture Decision Records
 
 > Status: Accepted
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [docs/README.md](../README.md), [templates/adr.md](../templates/adr.md)
+> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: [docs/README.md](../README.md), [templates/adr.md](../templates/adr.md)
 
 Canonical ADR index. This replaces the ADR list that previously lived in
 `docs/PROGRESS.md` — `PROGRESS.md` now links here instead of duplicating the table.
@@ -17,5 +17,6 @@ number) and add a row below.
 | [0004](./0004-api-contract-openapi.md)                 | API contract is OpenAPI-generated, no shared DTO package             | Accepted |
 | [0005](./0005-env-validation-per-app.md)               | Environment variables are validated per app, not in a shared package | Accepted |
 | [0006](./0006-tenancy-model.md)                        | Tenancy model — ownership is keyed by `tenantId`, not `userId`       | Accepted |
+| [0007](./0007-neon-serverless-driver-ws.md)            | Neon serverless driver over WebSocket (`ws`), not the HTTP driver    | Accepted |
 
 <!-- Add new ADRs here as they are written. -->
