@@ -18,5 +18,6 @@ number) and add a row below.
 | [0005](./0005-env-validation-per-app.md)               | Environment variables are validated per app, not in a shared package | Accepted |
 | [0006](./0006-tenancy-model.md)                        | Tenancy model — ownership is keyed by `tenantId`, not `userId`       | Accepted |
 | [0007](./0007-neon-serverless-driver-ws.md)            | Neon serverless driver over WebSocket (`ws`), not the HTTP driver    | Accepted |
+| [0008](./0008-adopt-ddh-pragmatic-standard.md)         | Adopt DDH as a pragmatic (YAGNI) reference standard                  | Accepted |
 
 <!-- Add new ADRs here as they are written. -->
