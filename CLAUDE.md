@@ -122,8 +122,10 @@ non-negotiable baseline every context follows from day one.
 - Frontend: Next.js (App Router) ×2 — `apps/dashboard` (admin), `apps/landing` (marketing).
   TanStack Query for server state. Clerk for auth.
 - Backend: NestJS — `apps/api`. `@nestjs/cqrs`, Drizzle, ioredis.
-- Data: Postgres (Neon) via Drizzle. Redis (self-hosted). Log storage sits behind a
-  `LogWriter` port so Postgres → ClickHouse is a later swap without touching the domain.
+- Data: Postgres (Neon) via Drizzle — tenancy/api-keys/quota metadata. ClickHouse — log
+  event storage (`LowCardinality` on level/app/env), behind a `LogWriter` port (ADR-0009).
+  Redis (self-hosted) — cache. NATS JetStream — durable async ingest transport
+  (ADR-0009), self-hosted in docker-compose next to the API.
 - Deploy: single VPS, Docker Compose (api + dashboard + landing + redis + reverse proxy),
   CI/CD via GitHub Actions → GHCR → SSH deploy.
 
@@ -142,7 +144,8 @@ non-negotiable baseline every context follows from day one.
   17.4.2 (drizzle.config.ts only)
 - Architecture lint (`apps/api`): dependency-cruiser 18.1.0 — enforces the DDD layering
   rule (ADR-0008), run via `depcruise`
-- To be recorded when added: @clerk/nextjs, @clerk/backend, ioredis, @tanstack/react-query
+- To be recorded when added: @clerk/nextjs, @clerk/backend, ioredis, @tanstack/react-query,
+  ClickHouse client, NATS client (ADR-0009)
 
 Rule: no major version bumps without an ADR.
 
@@ -203,10 +206,28 @@ each feature's real data into the existing UI as its phase lands.
 - **Phase 6 — `api-keys` context (flagship):** full DDD (VOs, aggregate, domain service —
   see architecture-standard.md), tenant-scoped, HMAC hashing, create/list/revoke/regenerate,
   API-key auth guard. Best test coverage in the repo.
-- **Phase 7 — `ingestion` context:** `LogWriter` port (Postgres impl) + quota enforcement.
-- **Phase 8 — `query` context:** CQS read side (queries read the DB directly, bypassing
-  the domain — no `@nestjs/cqrs` bus, see architecture-standard.md); wire live data into
-  the Logs/API-keys UI built in Phase 2 (TanStack Query).
+- **Phase 7 — `ingestion` context** (ADR-0009), split into two sprints:
+  - **7a — Ingest infra & SDK:** ClickHouse client + schema (`LowCardinality` on
+    level/app/env), NATS JetStream (dev docker-compose), `packages/sdk`
+    (`@dotlogs/sdk`: info/error/warn → POST ingest API).
+  - **7b — Ingest pipeline:** ingest endpoint (publishes to JetStream) → Log Workers
+    (consume, batch ~5s, idempotent/at-least-once dedup) → `LogWriter` port →
+    ClickHouse; quota checked in the guard (cache-first).
+  - **Docs DoD (in addition to the standard list above):** also update
+    `architecture/project-structure.md`, `architecture/data-model.md` (real ClickHouse
+    schema), `security/threat-model.md` (NATS/ClickHouse/ingest trust boundaries),
+    `operations/runbooks/` (ClickHouse restore, NATS replay), `operations/ci-cd.md`.
+- **Phase 8 — `query` context:** CQS read side (queries read ClickHouse directly,
+  bypassing the domain — no `@nestjs/cqrs` bus, see architecture-standard.md); wire live
+  data into the Logs/API-keys UI built in Phase 2 (TanStack Query). Also stands up the
+  **SSE Gateway** (`LogBroadcaster` port; `text/event-stream`, keep-alive; forwards
+  entries pushed from the Phase 7b Log Workers — never re-queries ClickHouse per client)
+  and wires it into the dashboard's live log viewer, replacing the mock. See
+  [observability-pipeline.md](./docs/architecture/observability-pipeline.md).
+  - **Docs DoD (in addition to the standard list above):** also update
+    `security/authentication.md` (SSE auth), `flows/live-log-streaming.md` (new),
+    `architecture/ui-architecture.md` (live viewer), `security/data-classification.md`
+    (PII in ClickHouse).
 - **Phase 9 — Infra:** Dockerfiles (`turbo prune`), compose, reverse proxy, GitHub Actions.
 - **Phase 10 — Portfolio docs:** ADR set, context map, README, architecture write-up.
 

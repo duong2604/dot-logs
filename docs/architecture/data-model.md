@@ -1,11 +1,12 @@
 # Data Model
 
 > Status: Implemented (iam only)
-> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: [tech-stack.md](./tech-stack.md), [project-structure.md](./project-structure.md), ADR-0006, ADR-0007
+> Last updated: 2026-07-31 · Owner: Danny · Reviewers: — · Related: [tech-stack.md](./tech-stack.md), [project-structure.md](./project-structure.md), [observability-pipeline.md](./observability-pipeline.md), ADR-0006, ADR-0007, ADR-0009
 
 Postgres (Neon) schema, owned via Drizzle with versioned migrations (`apps/api/drizzle/`).
-Only the `iam` context's tables exist so far — `api_keys`/`logs`/quota tables land with
-their own phases (6–7) and will reference `tenant_id`, per the ownership rule below.
+Only the `iam` context's tables exist so far — `api_keys`/quota tables land with their own
+phases (6/7) and will reference `tenant_id`, per the ownership rule below. Log entries do
+**not** land in this Postgres schema — see "Log events live in ClickHouse" below.
 
 ## ERD
 
@@ -41,12 +42,25 @@ erDiagram
 
 ## The `tenant_id` ownership rule
 
-Every resource table — `api_keys`, `logs`, quota counters, once their phases land —
-carries a `tenant_id` foreign key into `tenants`. `tenant_id` is the **only** ownership /
-filtering key a query or command handler may use. `user_id` is retained solely for audit
+Every resource — `api_keys`/quota counters (Postgres, `tenant_id` foreign key into
+`tenants`) and ClickHouse log rows (`tenant_id` column, no cross-database FK, once Phase 7
+lands) — carries `tenant_id`. `tenant_id` is the **only** ownership/filtering key a query
+or command handler may use, in either database. `user_id` is retained solely for audit
 ("who acted") via `memberships`, never as a filter. See ADR-0006 for the full rationale
 (this is what lets multi-member organizations land later with no data migration on
-`api_keys`/`logs`) and CLAUDE.md → "Non-negotiable decisions" for the enforcement rule.
+`api_keys`/logs) and CLAUDE.md → "Non-negotiable decisions" for the enforcement rule.
+
+## Log events live in ClickHouse, not Postgres
+
+Postgres (Neon) is the **metadata** store — `tenants`, `memberships`, and (from their own
+phases) `api_keys` and quota counters. Log entries are a different access pattern
+entirely (high-volume append, filter/aggregate over low-cardinality columns + a time
+range) and live in **ClickHouse** instead, behind the `LogWriter` port. See
+[ADR-0009](../adr/0009-log-pipeline-clickhouse-nats.md) for why, and
+[observability-pipeline.md](./observability-pipeline.md) for the full ingestion design.
+The real ClickHouse table schema (columns, `LowCardinality` types, ordering key) is
+Phase 7 work — not designed yet, so not included here to avoid documenting a schema that
+doesn't exist.
 
 ## Repositories (domain ports → Drizzle adapters)
 

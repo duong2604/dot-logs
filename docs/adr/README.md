@@ -1,7 +1,7 @@
 # Architecture Decision Records
 
 > Status: Accepted
-> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: [docs/README.md](../README.md), [templates/adr.md](../templates/adr.md)
+> Last updated: 2026-07-31 · Owner: Danny · Reviewers: — · Related: [docs/README.md](../README.md), [templates/adr.md](../templates/adr.md)
 
 Canonical ADR index. This replaces the ADR list that previously lived in
 `docs/PROGRESS.md` — `PROGRESS.md` now links here instead of duplicating the table.
@@ -19,5 +19,6 @@ number) and add a row below.
 | [0006](./0006-tenancy-model.md)                        | Tenancy model — ownership is keyed by `tenantId`, not `userId`       | Accepted |
 | [0007](./0007-neon-serverless-driver-ws.md)            | Neon serverless driver over WebSocket (`ws`), not the HTTP driver    | Accepted |
 | [0008](./0008-adopt-ddh-pragmatic-standard.md)         | Adopt DDH as a pragmatic (YAGNI) reference standard                  | Accepted |
+| [0009](./0009-log-pipeline-clickhouse-nats.md)         | Log storage & ingestion pipeline — ClickHouse + NATS JetStream       | Accepted |
 
 <!-- Add new ADRs here as they are written. -->
