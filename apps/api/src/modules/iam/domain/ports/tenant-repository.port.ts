@@ -1,4 +1,4 @@
-import { Tenant } from '../tenant';
+import { Tenant } from '../tenant.entity';
 
 export const TENANT_REPOSITORY = 'iam.TenantRepository';
 

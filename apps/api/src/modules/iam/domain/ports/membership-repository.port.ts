@@ -1,4 +1,4 @@
-import { Membership } from '../membership';
+import { Membership } from '../membership.entity';
 
 export const MEMBERSHIP_REPOSITORY = 'iam.MembershipRepository';
 

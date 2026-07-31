@@ -76,27 +76,35 @@ These are settled. Do not re-litigate without writing a new ADR that supersedes.
 - **All data queries filter by `tenantId`.** A handler that filters by `userId` instead is
   a bug, not a style choice — see ADR-0006.
 
-## DDD rules (tactical DDD + CQRS)
+## DDD rules
+
+Full policy (adopt / adopt-when-needed / skip, with reactivation triggers) lives in
+`docs/engineering/architecture-standard.md` (ADR-0008) — this section is the short,
+non-negotiable baseline every context follows from day one.
 
 - One module per **bounded context**: `iam`, `api-keys`, `ingestion`, `query`, `quota`.
 - Each context has 4 layers with a strict **dependency rule: dependencies point INWARD**.
-  - `domain/` — entities, aggregates, value objects, domain events, and **ports**
+  - `domain/` — entities, value objects (when a context needs them), and **ports**
     (repository/service interfaces). Depends on NOTHING (no Nest, no Drizzle, no crypto).
-  - `application/` — use cases as command/query handlers (`@nestjs/cqrs`). Orchestrates the
-    domain via ports.
+  - `application/` — one application service per use case. Orchestrates the domain via
+    ports. Plain injectable services, not a CQRS command/query bus — see
+    architecture-standard.md for when a bus would be reactivated.
   - `infrastructure/` — adapters implementing ports (Drizzle repos, HMAC hasher, Redis
     cache, Clerk client, key generator).
   - `interface/` — controllers, guards, request/response DTOs (class-validator +
     `@nestjs/swagger` — these DTOs are the source of truth for the generated OpenAPI
     contract, see ADR-0004).
-- **No anemic models.** Behaviour and invariants live in the domain (aggregate methods, VO
-  constructors), not in services. A domain object that is only getters/setters is a bug.
-- **Value objects** are immutable and self-validating (`KeyPrefix`, `HashedSecret`,
-  `LogLevel`, …).
-- **Aggregates** guard invariants. `ApiKey` is the flagship aggregate.
-- Cross-context communication only via published **domain events** — never import another
-  context's internal domain directly. Event payload types are owned and exported by the
-  publishing context (no shared package needed inside a single NestJS app).
+- **No anemic models.** Behaviour and invariants live in the domain (entity/aggregate
+  methods), not in services. A domain object that is only getters/setters is a bug.
+- **Value objects, aggregates, and a domain service** for set-based invariants are adopted
+  where a context actually has that shape of complexity — currently that's `api-keys`
+  (Phase 6): `KeyPrefix`/`HashedSecret` VOs, `ApiKey` as the flagship aggregate, a domain
+  service for "max 5 keys/owner". Other contexts (`iam` today) stay plain entities until
+  they earn the same complexity.
+- Cross-context communication stays a deep-import boundary today (no context calls
+  another's internals) — enforced by `dependency-cruiser`. Domain events + a dispatcher
+  are reactivated the first time a real cross-aggregate reaction exists (see
+  architecture-standard.md); none exists yet, so none is wired up.
 
 ### Context-specific modeling notes (learned decisions — do NOT "fix" these)
 
@@ -132,6 +140,8 @@ These are settled. Do not re-litigate without writing a new ADR that supersedes.
 - Database (`apps/api`): drizzle-orm 0.45.2, drizzle-kit 0.31.10,
   @neondatabase/serverless 1.1.0, ws 8.21.1 (neon-serverless driver, ADR-0007), dotenv
   17.4.2 (drizzle.config.ts only)
+- Architecture lint (`apps/api`): dependency-cruiser 18.1.0 — enforces the DDD layering
+  rule (ADR-0008), run via `depcruise`
 - To be recorded when added: @clerk/nextjs, @clerk/backend, ioredis, @tanstack/react-query
 
 Rule: no major version bumps without an ADR.
@@ -190,11 +200,13 @@ each feature's real data into the existing UI as its phase lands.
   Phase 3 repositories) on first auth and exposes `AuthContext { tenantId, userId, role }`
   (ADR-0006).
 - **Phase 5 — Cache:** Redis + LRU behind a `Cache` port.
-- **Phase 6 — `api-keys` context (flagship):** full DDD, tenant-scoped, HMAC hashing,
-  create/list/revoke/regenerate, API-key auth guard. Best test coverage in the repo.
+- **Phase 6 — `api-keys` context (flagship):** full DDD (VOs, aggregate, domain service —
+  see architecture-standard.md), tenant-scoped, HMAC hashing, create/list/revoke/regenerate,
+  API-key auth guard. Best test coverage in the repo.
 - **Phase 7 — `ingestion` context:** `LogWriter` port (Postgres impl) + quota enforcement.
-- **Phase 8 — `query` context:** CQRS read side; wire live data into the Logs/API-keys UI
-  built in Phase 2 (TanStack Query).
+- **Phase 8 — `query` context:** CQS read side (queries read the DB directly, bypassing
+  the domain — no `@nestjs/cqrs` bus, see architecture-standard.md); wire live data into
+  the Logs/API-keys UI built in Phase 2 (TanStack Query).
 - **Phase 9 — Infra:** Dockerfiles (`turbo prune`), compose, reverse proxy, GitHub Actions.
 - **Phase 10 — Portfolio docs:** ADR set, context map, README, architecture write-up.
 
