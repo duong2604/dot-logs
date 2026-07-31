@@ -1,7 +1,7 @@
 # Secrets Management
 
 > Status: Designed
-> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: ADR-0001, [threat-model](./threat-model.md), CLAUDE.md (rituals)
+> Last updated: 2026-07-31 · Owner: Danny · Reviewers: — · Related: ADR-0001, ADR-0009, [threat-model](./threat-model.md), CLAUDE.md (rituals)
 
 ## Rule
 
@@ -19,6 +19,8 @@ at boot rather than silently.
 | Postgres connection string (Neon)                       | Server-side env var                                         | Phase 3 — implemented |
 | Clerk secret key / JWKS key                             | Server-side env var (`apps/api`), publishable key in FE env | Phase 4               |
 | Redis connection details                                | Server-side env var (internal docker-compose network)       | Phase 5               |
+| ClickHouse connection details (URL/user/password/DB)    | Server-side env var (internal docker-compose network)       | Phase 7 — ADR-0009    |
+| NATS connection URL                                     | Server-side env var (internal docker-compose network)       | Phase 7 — ADR-0009    |
 | GitHub Actions secrets (registry creds, SSH deploy key) | GitHub repo/environment secrets, not files                  | Phase 9               |
 
 ## Local development

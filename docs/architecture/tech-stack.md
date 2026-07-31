@@ -1,7 +1,7 @@
 # Tech Stack
 
 > Status: Implemented
-> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: CLAUDE.md (Pinned versions & runtime), ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0007
+> Last updated: 2026-07-31 · Owner: Danny · Reviewers: — · Related: CLAUDE.md (Pinned versions & runtime), ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0007, ADR-0009
 
 Canonical version table. **This file, `CLAUDE.md` → "Pinned versions & runtime", and the
 lockfile must never disagree** — when the stack changes, update all relevant places in the
@@ -60,13 +60,16 @@ pin once `typescript-eslint` publishes support for TS 7 — tracked in
 
 ## Planned — recorded here when actually added (with an ADR if the choice is significant)
 
-| Layer         | Package                                 | Lands in | Decision recorded in                                         |
-| ------------- | --------------------------------------- | -------- | ------------------------------------------------------------ |
-| Human auth    | `@clerk/nextjs`, `@clerk/backend`       | Phase 4  | networkless JWT verification — see CLAUDE.md non-negotiables |
-| Cache         | `ioredis` + self-hosted Redis           | Phase 5  | ADR-0003 (self-host vs Upstash)                              |
-| API keys      | HMAC-SHA256 + server-side pepper        | Phase 6  | ADR-0001 (vs argon2)                                         |
-| API keys      | Own primitive, not Clerk machine tokens | Phase 6  | ADR-0002                                                     |
-| Frontend data | `@tanstack/react-query`                 | Phase 8  | —                                                            |
+| Layer         | Package                                    | Lands in | Decision recorded in                                         |
+| ------------- | ------------------------------------------ | -------- | ------------------------------------------------------------ |
+| Human auth    | `@clerk/nextjs`, `@clerk/backend`          | Phase 4  | networkless JWT verification — see CLAUDE.md non-negotiables |
+| Cache         | `ioredis` + self-hosted Redis              | Phase 5  | ADR-0003 (self-host vs Upstash)                              |
+| API keys      | HMAC-SHA256 + server-side pepper           | Phase 6  | ADR-0001 (vs argon2)                                         |
+| API keys      | Own primitive, not Clerk machine tokens    | Phase 6  | ADR-0002                                                     |
+| Log storage   | ClickHouse client + self-hosted ClickHouse | Phase 7a | ADR-0009                                                     |
+| Async ingest  | NATS client + self-hosted NATS JetStream   | Phase 7a | ADR-0009                                                     |
+| Client SDK    | `packages/sdk` (`@dotlogs/sdk`)            | Phase 7a | ADR-0009                                                     |
+| Frontend data | `@tanstack/react-query`                    | Phase 8  | —                                                            |
 
 ## Deliberate deviations from convention/reference material
 

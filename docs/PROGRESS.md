@@ -78,6 +78,23 @@ see CLAUDE.md roadmap and ADR-0006.
   `*DrizzleRepository` names (only files renamed) to avoid colliding with the port
   interfaces' capability names. Docs + tooling only, no runtime behavior change.
   `pnpm build`/`lint`/`test` green from a clean checkout (`.env` moved aside/restored).
+- Docs-only, on `docs/adr0009-log-pipeline` (still Phase 3 in progress — this is
+  planning-level, same as ADR-0006/0008 landing ahead of their implementation phases):
+  **ADR-0009** (accepted) decides the Phase 7 log pipeline shape — log events live in
+  **ClickHouse** (not the originally-planned "Postgres now, ClickHouse later"), ingestion
+  is async via **NATS JetStream** → **Log Workers** (batch ~5s, idempotent) →
+  `LogWriter` port → ClickHouse, and live tail (Phase 8) is a push-based **SSE Gateway**
+  fed by the workers, separate from the CQS query/search read path. New
+  `docs/architecture/observability-pipeline.md` records the fuller design. Roadmap Phase 7
+  split into **7a** (ClickHouse/NATS infra + `packages/sdk`) and **7b** (the actual
+  pipeline); Phase 8 made explicit about the SSE Gateway. Updated in the same pass, all at
+  "Planned" status only: CLAUDE.md (Stack/Data, Pinned versions, Roadmap, per-phase Docs
+  DoD), `overview.md`, `data-model.md`, `tech-stack.md`, `flows/api-key-and-ingestion.md`
+  (async pipeline sequence), `secrets-management.md`, `environments.md`, `deployment.md`,
+  and the `adr`/`architecture`/`flows` README indexes. Notion `Dot Logs — Delivery` board
+  updated to match (Sprint 7 → 7a/7b, Sprint 8 goal refined, Part-2 backlog note added for
+  alerting/webhooks + analytics-dashboard epics — backlog awareness only, not added to the
+  roadmap, per CLAUDE.md's logs-only MVP scope). No code changes.
 
 ## Open questions / decisions pending
 
@@ -89,6 +106,12 @@ see CLAUDE.md roadmap and ADR-0006.
   before Phase 7. The Phase 2 mock `LogRow` shape (level, source, message, timestamp) is
   a reasonable starting guess, not a locked contract.
 - Pepper rotation strategy for API-key HMAC: design when implementing Phase 6.
+- `observability-pipeline.md`'s "tutorial mapping" section was requested as a real
+  phase-by-chapter table against an external reference tutorial, but the source wasn't
+  available when ADR-0009 was written — the doc currently has a generic note instead
+  ("follows a common SDK → ingest → broker → workers → columnar store → live tail shape,
+  no specific source cited"). If a specific tutorial is the intended reference, replace
+  that section with the real mapping table next session.
 - `typescript-eslint@8.65.0` (latest stable) only supports `typescript <6.1.0`, so
   `typescript` is pinned to `6.0.3` repo-wide rather than the newly-published `7.x`
   line. Revisit the pin once `typescript-eslint` publishes support for TS 7.

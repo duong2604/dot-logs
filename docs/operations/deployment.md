@@ -1,7 +1,7 @@
 # Deployment
 
 > Status: Designed
-> Last updated: 2026-07-28 · Owner: Danny · Reviewers: — · Related: [ci-cd](./ci-cd.md), [environments](./environments.md), Phase 9
+> Last updated: 2026-07-31 · Owner: Danny · Reviewers: — · Related: [ci-cd](./ci-cd.md), [environments](./environments.md), ADR-0009, Phase 9
 
 Target deployment design. **Nothing here is built yet** — no Dockerfiles, no compose
 file, no workflow exists as of Phase 0. This is what Phase 9 implements against.
@@ -21,6 +21,9 @@ flowchart TB
         dashboard["dashboard container"]
         api["api container"]
         redis[("Redis container")]
+        nats[("NATS JetStream container<br/>Planned — Phase 7, ADR-0009")]
+        workers["Log Workers container<br/>Planned — Phase 7, ADR-0009"]
+        ch[("ClickHouse container<br/>Planned — Phase 7, ADR-0009")]
     end
 
     neon[("Postgres — Neon<br/>(external, managed)")]
@@ -32,6 +35,9 @@ flowchart TB
     proxy --> api
     api --> redis
     api --> neon
+    api --> nats
+    nats --> workers
+    workers --> ch
     api -.-> clerk
     dashboard -.-> clerk
 ```
