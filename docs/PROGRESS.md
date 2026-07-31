@@ -95,6 +95,12 @@ see CLAUDE.md roadmap and ADR-0006.
   updated to match (Sprint 7 → 7a/7b, Sprint 8 goal refined, Part-2 backlog note added for
   alerting/webhooks + analytics-dashboard epics — backlog awareness only, not added to the
   roadmap, per CLAUDE.md's logs-only MVP scope). No code changes.
+- Docs-only fix on `develop`: `domain/glossary.md`'s `LogWriter` entry still described the
+  pre-ADR-0009 "implemented first against Postgres, later swap to ClickHouse" plan —
+  reworded to match ADR-0009 (writes to ClickHouse at Phase 7b; Postgres/Neon is metadata
+  only). Grepped the rest of `docs/` + CLAUDE.md for the same stale phrasing — no other
+  stragglers found (ADR-0009's own Context/Alternatives sections correctly describe the
+  rejected Postgres-first option and were left as-is).
 
 ## Open questions / decisions pending
 
