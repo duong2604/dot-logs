@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -12,7 +11,6 @@ import {
   Separator,
 } from '@dotlogs/ui';
 import type { ReactNode } from 'react';
-
 export interface AuthCardProps {
   title: string;
   description: string;
@@ -32,9 +30,6 @@ export function AuthCard({
   return (
     <Card className="w-full max-w-sm">
       <CardHeader className="items-center text-center">
-        <Badge variant="secondary" className="mb-2">
-          Sign-in arrives in Phase 3
-        </Badge>
         <CardTitle className="text-xl">{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
@@ -54,21 +49,11 @@ export function AuthCard({
         </div>
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            placeholder="you@example.com"
-            disabled
-          />
+          <Input id="email" type="email" placeholder="you@example.com" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            placeholder="••••••••"
-            disabled
-          />
+          <Input id="password" type="password" placeholder="••••••••" />
         </div>
         <Button className="w-full" disabled>
           {submitLabel}

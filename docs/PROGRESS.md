@@ -101,6 +101,18 @@ see CLAUDE.md roadmap and ADR-0006.
   only). Grepped the rest of `docs/` + CLAUDE.md for the same stale phrasing — no other
   stragglers found (ADR-0009's own Context/Alternatives sections correctly describe the
   rejected Postgres-first option and were left as-is).
+- 2026-08-01, **AUTH-1** (Sprint 4 - Auth, config-only): wired the three Clerk env vars —
+  `apps/dashboard/env.ts` (t3-env) now validates `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
+  (client) and `CLERK_SECRET_KEY` (server), both `.min(1)`; `apps/api/src/config/
+environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM) via
+  `@IsString() @IsNotEmpty()` — runs at Nest boot (`ConfigModule.forRoot`), not at
+  `nest build`. Both apps' `.env.example` updated; `CLERK_JWT_KEY` documented as one line
+  with literal `\n` escapes (`.replace(/\\n/g, '\n')` at the AUTH-4 call site). No auth
+  logic added, per the ticket. `pnpm build`/`lint`/`--filter api test` green from a clean
+  checkout (no `.env` present). Note: the working tree also carries AUTH-2 work
+  (`ClerkProvider`, `proxy.ts` middleware, Clerk-based sign-in/up pages, `@clerk/nextjs`
+  dependency) committed alongside by request — that ticket's own DoD/docs are still
+  outstanding and not covered by this entry.
 
 ## Open questions / decisions pending
 

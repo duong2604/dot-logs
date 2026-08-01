@@ -1,6 +1,5 @@
-import Link from 'next/link';
-
-import { AuthCard } from '../../../components/auth/auth-card';
+import { SignUpButton } from '@clerk/nextjs';
+import { AuthCard } from '../../../../components/auth/auth-card';
 
 export default function SignInPage() {
   return (
@@ -11,12 +10,11 @@ export default function SignInPage() {
       footer={
         <p>
           Don&apos;t have an account?{' '}
-          <Link
-            href="/sign-up"
-            className="font-medium text-foreground hover:underline"
-          >
-            Sign up
-          </Link>
+          <SignUpButton>
+            <button className="font-medium text-foreground hover:underline">
+              Sign up
+            </button>
+          </SignUpButton>
         </p>
       }
     />

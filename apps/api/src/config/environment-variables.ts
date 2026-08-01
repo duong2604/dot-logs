@@ -27,6 +27,16 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   DATABASE_URL!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  CLERK_SECRET_KEY!: string;
+
+  // PEM public key, stored with literal \n escapes on a single .env line;
+  // consumers (AUTH-4) must .replace(/\\n/g, '\n') before use.
+  @IsString()
+  @IsNotEmpty()
+  CLERK_JWT_KEY!: string;
 }
 
 export function validate(
