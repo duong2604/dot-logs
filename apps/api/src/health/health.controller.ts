@@ -10,8 +10,10 @@ import {
   DATABASE_CONNECTION,
   type Database,
 } from '../database/database.module';
+import { Public } from '../modules/iam/interface/decorators/public.decorator';
 import { HealthResponseDto } from './dto/health-response.dto';
 
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(@Inject(DATABASE_CONNECTION) private readonly db: Database) {}

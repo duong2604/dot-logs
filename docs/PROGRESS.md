@@ -6,9 +6,8 @@
 
 ## Current phase
 
-**Phase 3 — Database & tenancy persistence** — status: IN PROGRESS. Re-sequenced before
-Auth (now Phase 4) so the auth guard can lazy-provision tenants against a real schema —
-see CLAUDE.md roadmap and ADR-0006.
+**Phase 4 — Auth: Clerk (2 FE apps) + tenant-aware backend guard** — status: IN PROGRESS.
+Phase 3 (DB + migrations) closed out below.
 
 ## Last session summary
 
@@ -141,6 +140,29 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   an agent shouldn't enter; worth a manual spot-check. `security/authentication.md` /
   `flows/human-auth.md` intentionally left at their current status per the ticket — that's
   AUTH-7's job.
+- 2026-08-01, **Phase 3 close-out**: `apps/api/.env` filled in with real
+  `CLERK_SECRET_KEY`/`CLERK_JWT_KEY`, unblocking the boot check that stalled last session.
+  `db:migrate` had already applied `0000_cuddly_spitfire.sql` against live Neon; booted the
+  API and confirmed `GET /health` and `GET /health/db` both return `{"status":"ok"}` (200).
+  Root `pnpm build`/`pnpm lint`/`pnpm --filter api test` all green. Phase 3 checked off
+  below.
+- 2026-08-01, **AUTH-4** (Sprint 4 - Auth, `apps/api` iam only): added the networkless
+  `ClerkAuthGuard` + `@Public()` decorator — iam's first `interface/` layer code
+  (`interface/guards/clerk-auth.guard.ts`, `interface/decorators/public.decorator.ts`),
+  registered globally via `APP_GUARD` in `iam.module.ts`. Verifies with `@clerk/backend`'s
+  `verifyToken(token, { jwtKey })` — `jwtKey` only, never `secretKey`, so verification stays
+  offline (no per-request network call); `jwtKey` is `CLERK_JWT_KEY` with the AUTH-1
+  `\n`-escape convention un-escaped. Missing/malformed Authorization header or a failed
+  verify both throw `UnauthorizedException`; on success attaches
+  `request.auth = { userId: payload.sub }` — full `AuthContext { tenantId, userId, role }`
+  and tenant lazy-provisioning are AUTH-5, not this ticket. `@Public()` applied at the class
+  level on `HealthController` so `/health`/`/health/db` stay open (confirmed live above).
+  4 new unit tests (`clerk-auth.guard.spec.ts`, `@clerk/backend` mocked via `vi.mock`) cover
+  the `@Public()` bypass, missing token, `verifyToken` throwing, and the happy path.
+  `depcruise` clean (25 modules, 0 violations) — guard imports only `../decorators/*` and
+  root `config/`, no cross-context reach. Live 401/200 against a real protected route is
+  AUTH-6 (no non-health routes exist yet to test against). `pnpm build`/`lint`/
+  `--filter api test` green from a clean checkout (no `.env`).
 
 ## Open questions / decisions pending
 
@@ -189,7 +211,7 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
 - [x] Phase 1 — API contract pipeline (OpenAPI, ADR-0004) + per-app env validation
       (ADR-0005)
 - [x] Phase 2 — UI foundation (`packages/ui`, landing, dashboard shell + pages, ADR-0006)
-- [ ] Phase 3 — DB: Neon + Drizzle (global DatabaseModule, `tenants`/`memberships` schema,
+- [x] Phase 3 — DB: Neon + Drizzle (global DatabaseModule, `tenants`/`memberships` schema,
       migrations, `TenantRepository`/`MembershipRepository` ports + adapters, ADR-0006/0007)
 - [ ] Phase 4 — Auth: Clerk (2 FE apps) + tenant-aware backend guard (networkless) +
       `@Public()` + `AuthContext` (ADR-0006)

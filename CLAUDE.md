@@ -145,8 +145,9 @@ non-negotiable baseline every context follows from day one.
 - Architecture lint (`apps/api`): dependency-cruiser 18.1.0 — enforces the DDD layering
   rule (ADR-0008), run via `depcruise`
 - Frontend auth (`apps/dashboard`): @clerk/nextjs 7.6.3
-- To be recorded when added: @clerk/backend, ioredis, @tanstack/react-query,
-  ClickHouse client, NATS client (ADR-0009)
+- Backend auth (`apps/api`): @clerk/backend 3.14.0
+- To be recorded when added: ioredis, @tanstack/react-query, ClickHouse client, NATS
+  client (ADR-0009)
 
 Rule: no major version bumps without an ADR.
 
