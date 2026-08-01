@@ -113,6 +113,34 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   (`ClerkProvider`, `proxy.ts` middleware, Clerk-based sign-in/up pages, `@clerk/nextjs`
   dependency) committed alongside by request — that ticket's own DoD/docs are still
   outstanding and not covered by this entry.
+- 2026-08-01, **AUTH-2** (Sprint 4 - Auth, dashboard-only): completed the dashboard auth
+  wiring that AUTH-1's commit had scaffolded but left non-functional (`ClerkProvider` was
+  already in `app/layout.tsx`). Replaced the disabled `<AuthCard>` mock on both auth pages
+  with Clerk's embedded `<SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" />` /
+  `<SignUp .../>` and deleted the now-dead `components/auth/auth-card.tsx`. `proxy.ts` now
+  uses `createRouteMatcher(['/sign-in(.*)', '/sign-up(.*)'])` + `await auth.protect()` so a
+  signed-out user hitting any other dashboard route is redirected. Live-browser check caught
+  a real gap: without `NEXT_PUBLIC_CLERK_SIGN_IN_URL`/`NEXT_PUBLIC_CLERK_SIGN_UP_URL`,
+  `auth.protect()` redirects to Clerk's hosted Account Portal instead of our own `/sign-in` —
+  added both (documented in `.env.example`; read directly by the Clerk SDK, not `env.ts`,
+  since our own code never touches them) and re-verified the redirect lands on our route.
+  Replaced the inert placeholder dropdown in `user-menu.tsx` with Clerk's `<UserButton />`.
+  Added `apps/dashboard/lib/api-client.ts` (client, `useApiClient()` hook via
+  `useAuth().getToken()`) and `lib/api-client.server.ts` (server, `apiFetch()` via
+  `auth().getToken()`) — both fetch a fresh token per call (never cached) against
+  `NEXT_PUBLIC_SERVER_URI`; split into two files because `@clerk/nextjs/server` (pulls in
+  `next/headers`) can't share a module with a `'use client'` hook without risking the server
+  import leaking into the client bundle. Not wired to a real call site — no dashboard→api
+  endpoint exists yet; exported ready for AUTH-6. Cleaned up stale "Phase 3" comments in
+  every file touched (unrelated stale "Phase 3" copy remains in `settings/page.tsx` — out of
+  this ticket's blast radius, left as-is). `pnpm build`/`lint` green from a clean checkout
+  (`.env` moved aside, `SKIP_ENV_VALIDATION=1`). Verified live in a browser: signed-out
+  redirect to `/sign-in`, both embedded SignIn/SignUp widgets render and cross-link
+  correctly. Did NOT verify a full signed-in session (real `<UserButton/>` state, a Bearer
+  token on a request) — that needs an actual Clerk sign-in, which requires real credentials
+  an agent shouldn't enter; worth a manual spot-check. `security/authentication.md` /
+  `flows/human-auth.md` intentionally left at their current status per the ticket — that's
+  AUTH-7's job.
 
 ## Open questions / decisions pending
 
@@ -124,6 +152,10 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   before Phase 7. The Phase 2 mock `LogRow` shape (level, source, message, timestamp) is
   a reasonable starting guess, not a locked contract.
 - Pepper rotation strategy for API-key HMAC: design when implementing Phase 6.
+- AUTH-2's full signed-in flow (real `<UserButton/>` session state, a Bearer token actually
+  reaching a request) wasn't verified live — that needs a real Clerk account/sign-in, which
+  wasn't done unattended. Only the signed-out redirect and the embedded SignIn/SignUp widgets
+  were confirmed in a browser. Worth a manual spot-check with a real account next session.
 - `observability-pipeline.md`'s "tutorial mapping" section was requested as a real
   phase-by-chapter table against an external reference tutorial, but the source wasn't
   available when ADR-0009 was written — the doc currently has a generic note instead
