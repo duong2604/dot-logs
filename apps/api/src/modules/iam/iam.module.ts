@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { IdentityResolverService } from './application/identity-resolver.service';
 import { MEMBERSHIP_REPOSITORY } from './domain/ports/membership-repository.port';
 import { TENANT_REPOSITORY } from './domain/ports/tenant-repository.port';
 import { MembershipDrizzleRepository } from './infrastructure/persistence/membership.repository';
@@ -10,6 +11,7 @@ import { ClerkAuthGuard } from './interface/guards/clerk-auth.guard';
   providers: [
     { provide: TENANT_REPOSITORY, useClass: TenantDrizzleRepository },
     { provide: MEMBERSHIP_REPOSITORY, useClass: MembershipDrizzleRepository },
+    IdentityResolverService,
     { provide: APP_GUARD, useClass: ClerkAuthGuard },
   ],
   exports: [TENANT_REPOSITORY, MEMBERSHIP_REPOSITORY],

@@ -164,7 +164,42 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   AUTH-6 (no non-health routes exist yet to test against). `pnpm build`/`lint`/
   `--filter api test` green from a clean checkout (no `.env`).
 
+- 2026-08-02, **AUTH-5** (Sprint 4 - Auth, `apps/api` iam only): lazy tenant provisioning +
+  `AuthContext`. Two decisions confirmed with the owner before writing code: (1) added a
+  `@RequiresTenant()` metadata decorator (`interface/decorators/requires-tenant.decorator.ts`,
+  mirrors `@Public()`) so the guard only pays the DB lookup on routes that declare they need
+  it — userId-only routes stay untouched; (2) idempotency for the concurrent-first-request
+  race stays app-level for now (lookup-first + re-read-on-failure), no DB constraint — the
+  scoped-uniqueness index remains a named follow-up, not implemented this ticket.
+  `application/auth-context.ts` exports `AuthContext { tenantId, userId, role }` (reuses
+  `MembershipRole`). `application/identity-resolver.service.ts`
+  (`IdentityResolverService.resolvePersonalContext`) checks `MembershipRepository` first;
+  on miss, calls `TenantRepository.createPersonalTenantWithOwner` (already lookup-first per
+  its Phase 3 TODO) and re-reads the membership if that throws, returning the winner of the
+  race instead of erroring — rethrows only if the re-read also comes up empty.
+  `interface/decorators/current-auth.decorator.ts` adds `@CurrentAuth()` (returns
+  `request.auth` cast to `AuthContext` — only valid paired with `@RequiresTenant()`).
+  `clerk-auth.guard.ts` now takes `IdentityResolverService` in its constructor; after
+  verifying the JWT it reads `REQUIRES_TENANT_KEY` via `getAllAndOverride` and either attaches
+  the full `AuthContext` or the previous userId-only stub. `iam.module.ts` registers
+  `IdentityResolverService` as a provider (not exported — only the guard uses it so far).
+  6 new unit tests (4 for `IdentityResolverService`: membership-hit, create-on-miss,
+  re-read-wins-the-race, rethrow-when-re-read-also-empty; 2 added to
+  `clerk-auth.guard.spec.ts` for the `@RequiresTenant()` branch). No schema change, no FE
+  change, per the ticket's blast radius. Root `pnpm build`/`pnpm lint` (depcruise clean, 0
+  violations) and `pnpm --filter api test` (12/12) all green from the working tree. Mid-session
+  found and the owner deleted an unrelated untracked/non-compiling stray file
+  (`interface/guards/test.guard.ts`, not created by this session's agent) that was blocking
+  the build — flagged before touching it, owner handled it directly. No controller in the
+  repo uses `@RequiresTenant()`/`@CurrentAuth()` yet — first real call site is AUTH-6.
+
 ## Open questions / decisions pending
+
+- Personal-tenant uniqueness is still enforced app-level only (lookup-first + re-read on the
+  identity-resolver's create path, AUTH-5) — the true fix is a scoped unique constraint on
+  `memberships` (personal-kind tenants only), deferred because it touches the future-org
+  membership model. Revisit if the race is ever actually observed, or before organizations
+  are designed.
 
 - Frontend hosting: self-host on the VPS via Docker (assumed default) vs Vercel.
   Decide before Phase 9. Owner to confirm. This also decides the real cross-app URL
