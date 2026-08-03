@@ -19,6 +19,54 @@
         },
         "tags": ["Health"]
       }
+    },
+    "/health/db": {
+      "get": {
+        "operationId": "HealthController_checkDb",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Health"]
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "MeController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Me"]
+      }
     }
   },
   "info": {
@@ -36,11 +84,30 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["ok"],
+            "enum": ["ok", "error"],
             "example": "ok"
           }
         },
         "required": ["status"]
+      },
+      "MeResponseDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "example": "tenant_01H..."
+          },
+          "userId": {
+            "type": "string",
+            "example": "user_01H..."
+          },
+          "role": {
+            "type": "string",
+            "enum": ["owner"],
+            "example": "owner"
+          }
+        },
+        "required": ["tenantId", "userId", "role"]
       }
     }
   }

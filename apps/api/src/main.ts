@@ -9,6 +9,8 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService<EnvironmentVariables, true>);
 
+  app.enableCors({ origin: config.get('DASHBOARD_ORIGIN') });
+
   if (config.get('NODE_ENV') !== NodeEnv.Production) {
     SwaggerModule.setup('docs', app, buildOpenApiDocument(app));
   }

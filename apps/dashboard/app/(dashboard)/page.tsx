@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { AuthDebugCard } from '../../components/overview/auth-debug-card';
 import { StatCard } from '../../components/overview/stat-card';
 import { mockOverviewStats } from '../../lib/mock-data';
 
@@ -56,6 +57,8 @@ export default function OverviewPage() {
           loading={loading}
         />
       </div>
+
+      <AuthDebugCard />
     </div>
   );
 }

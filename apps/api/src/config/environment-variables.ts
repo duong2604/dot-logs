@@ -37,6 +37,11 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   CLERK_JWT_KEY!: string;
+
+  // Origin allowed to call this API via CORS — the dashboard app.
+  @IsString()
+  @IsNotEmpty()
+  DASHBOARD_ORIGIN: string = 'http://localhost:3000';
 }
 
 export function validate(

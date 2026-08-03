@@ -193,6 +193,40 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   the build — flagged before touching it, owner handled it directly. No controller in the
   repo uses `@RequiresTenant()`/`@CurrentAuth()` yet — first real call site is AUTH-6.
 
+- 2026-08-03, **AUTH-6** (Sprint 4 - Auth, `apps/api` iam + `apps/dashboard`, E2E proof):
+  first real call site for AUTH-5's `@RequiresTenant()`/`@CurrentAuth()`. `apps/api`:
+  `interface/dto/me-response.dto.ts` (`MeResponseDto { tenantId, userId, role }`,
+  Swagger-annotated) and `interface/controllers/me.controller.ts`
+  (`GET /me`, `@RequiresTenant()`, `me(@CurrentAuth() auth: AuthContext): MeResponseDto`) —
+  no new auth logic, purely consumes what AUTH-4/5 built. `iam.module.ts` registers
+  `MeController`. Added `app.enableCors()` in `main.ts`, scoped to a new
+  `DASHBOARD_ORIGIN` env var (`EnvironmentVariables`, defaults to
+  `http://localhost:3000`) — previously missing entirely, so any browser→api fetch would
+  have failed. Found and fixed a real bug while regenerating the contract: `tsx` (esbuild)
+  doesn't emit TypeScript's `design:type` decorator metadata the way `nest build`'s
+  compiler does, so `@ApiProperty()` fields with no explicit `type`/`enum` (relying purely
+  on inferred type) crash `openapi:generate` with a misleading "circular dependency
+  detected" error — fixed by adding `type: String` explicitly on `tenantId`/`userId`
+  (`role` was already safe via its `enum`). Regenerated and committed `openapi.json`,
+  which also caught pre-existing drift (`/health/db` and the `status: 'error'` enum value
+  were both missing from the last committed contract — first time `openapi:generate` had
+  been re-run since Phase 3).
+  `apps/dashboard`: `components/overview/auth-debug-card.tsx` ('use client', explicitly
+  commented as a temporary AUTH-6 debug card to remove/relocate before sprint close) calls
+  `useApiClient()` to `GET /me` and renders `{ tenantId, userId, role }` with loading/error
+  states, using a small inline type (not the generated OpenAPI types, per the ticket —
+  this card is throwaway). Mounted below the stat grid on the Overview page.
+  Root `pnpm build`/`pnpm lint` (depcruise clean) and `pnpm --filter api test` (12/12) all
+  green. Credential-free sanity check against a running API instance: unauthenticated
+  `GET /me` → 401, an `OPTIONS /me` preflight from `http://localhost:3000` returns the
+  expected `Access-Control-Allow-Origin`/`-Methods` headers, `GET /health` → 200 — confirms
+  the route, guard, and CORS wiring are all correct at the transport level. Did **not**
+  attempt the ticket's steps 8–9 (real Clerk sign-in in a browser, confirming a new
+  tenant/membership row in Neon for a brand-new account) — same call as AUTH-2: that needs
+  real Clerk credentials an agent shouldn't enter unattended. Owner to run that spot-check
+  and confirm the `{ tenantId, userId, role }` values render live and a fresh account
+  provisions a new tenant row.
+
 ## Open questions / decisions pending
 
 - Personal-tenant uniqueness is still enforced app-level only (lookup-first + re-read on the
@@ -213,6 +247,12 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   reaching a request) wasn't verified live — that needs a real Clerk account/sign-in, which
   wasn't done unattended. Only the signed-out redirect and the embedded SignIn/SignUp widgets
   were confirmed in a browser. Worth a manual spot-check with a real account next session.
+- AUTH-6's actual E2E proof (ticket steps 8–9: sign in on the dashboard and see the Overview
+  debug card render live `{ tenantId, userId, role }`; sign up with a brand-new Clerk account
+  and confirm a new `tenants`/`memberships` row appears in Neon) still needs the owner to run
+  it — same reason as the AUTH-2 item above. Everything below the browser (guard → resolver →
+  repositories → DB) is unit-tested and the route/CORS wiring was sanity-checked without
+  credentials; only the actual signed-in browser round trip is unverified.
 - `observability-pipeline.md`'s "tutorial mapping" section was requested as a real
   phase-by-chapter table against an external reference tutorial, but the source wasn't
   available when ADR-0009 was written — the doc currently has a generic note instead
