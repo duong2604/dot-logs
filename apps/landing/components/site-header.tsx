@@ -1,5 +1,6 @@
 import { Button, ModeToggle } from '@dotlogs/ui';
 import { TerminalIcon } from 'lucide-react';
+import { signInUrl, signUpUrl } from '../lib/dashboard-links';
 
 const navLinks = [
   { href: '#features', label: 'Features' },
@@ -31,13 +32,11 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2">
           <ModeToggle />
-          {/* Cross-app link, plain <a>: /sign-in is served by apps/dashboard, not this
-              app — a real hostname/path is a Phase 9 (infra) decision, see PROGRESS.md. */}
           <Button variant="ghost" size="sm" asChild>
-            <a href="/sign-in">Sign in</a>
+            <a href={signInUrl}>Sign in</a>
           </Button>
           <Button size="sm" asChild>
-            <a href="/sign-up">Get started</a>
+            <a href={signUpUrl}>Get started</a>
           </Button>
         </div>
       </div>

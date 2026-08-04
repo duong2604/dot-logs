@@ -10,6 +10,7 @@ import {
   Separator,
 } from '@dotlogs/ui';
 import { CheckIcon } from 'lucide-react';
+import { signUpUrl } from '../lib/dashboard-links';
 
 interface Tier {
   name: string;
@@ -99,7 +100,7 @@ export function PricingTeaser() {
                 variant={tier.highlighted ? 'default' : 'outline'}
                 asChild
               >
-                <a href="/sign-up">Get started</a>
+                <a href={signUpUrl}>Get started</a>
               </Button>
             </CardFooter>
           </Card>

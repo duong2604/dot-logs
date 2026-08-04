@@ -1,5 +1,6 @@
 import { Badge, Button } from '@dotlogs/ui';
 import { ArrowRightIcon } from 'lucide-react';
+import { signInUrl, signUpUrl } from '../lib/dashboard-links';
 
 const previewLines = [
   {
@@ -48,13 +49,13 @@ export function Hero() {
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Button size="lg" asChild>
-            <a href="/sign-up">
+            <a href={signUpUrl}>
               Get started
               <ArrowRightIcon className="size-4" />
             </a>
           </Button>
           <Button size="lg" variant="outline" asChild>
-            <a href="/sign-in">Sign in</a>
+            <a href={signInUrl}>Sign in</a>
           </Button>
         </div>
       </div>

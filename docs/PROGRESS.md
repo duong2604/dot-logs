@@ -227,6 +227,21 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   and confirm the `{ tenantId, userId, role }` values render live and a fresh account
   provisions a new tenant row.
 
+- 2026-08-04, **AUTH-3** (Sprint 4 - Auth, `apps/landing` only): fixed the landing CTAs —
+  "Sign in"/"Get started" were plain relative `/sign-in`/`/sign-up` hrefs, which resolve
+  against landing's own origin even though those routes live in `apps/dashboard` (a
+  different origin). `env.ts` gets landing's first real schema entry,
+  `NEXT_PUBLIC_DASHBOARD_URL: z.string().url()` (client), forcing an absolute URL at
+  validation time. New `lib/dashboard-links.ts` builds `signInUrl`/`signUpUrl` off it once;
+  `site-header.tsx`, `hero.tsx`, `pricing-teaser.tsx`, and `cta-banner.tsx` all point at
+  those instead of the relative paths. Removed the stale "Phase 9 decision" comment in
+  `site-header.tsx` this ticket resolves. New `.env.example`
+  (`NEXT_PUBLIC_DASHBOARD_URL=http://localhost:3000`), matching the dashboard's dev origin
+  and `apps/api`'s `DASHBOARD_ORIGIN` default. Landing stays Clerk-free — no
+  `@clerk/nextjs`, no `<ClerkProvider>`; confirmed via `grep -rni clerk apps/landing`
+  (excluding `node_modules`) returning empty. `pnpm build`/`lint --filter=@dotlogs/landing`
+  green from a clean checkout (`.env` moved aside, `SKIP_ENV_VALIDATION=1`).
+
 ## Open questions / decisions pending
 
 - Personal-tenant uniqueness is still enforced app-level only (lookup-first + re-read on the
@@ -236,9 +251,9 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   are designed.
 
 - Frontend hosting: self-host on the VPS via Docker (assumed default) vs Vercel.
-  Decide before Phase 9. Owner to confirm. This also decides the real cross-app URL
-  strategy for landing's "Sign in"/"Get started" links — they're plain relative
-  `/sign-in`/`/sign-up` `<a>` hrefs today (static placeholder, per the Phase 2 task).
+  Decide before Phase 9. Owner to confirm. Landing's CTAs are env-driven as of AUTH-3
+  (`NEXT_PUBLIC_DASHBOARD_URL`), so this decision only needs setting the prod value, not a
+  code change.
 - Exact log schema fields (level, message, source, timestamp, metadata, …): confirm
   before Phase 7. The Phase 2 mock `LogRow` shape (level, source, message, timestamp) is
   a reasonable starting guess, not a locked contract.

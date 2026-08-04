@@ -1,4 +1,5 @@
 import { Button } from '@dotlogs/ui';
+import { signUpUrl } from '../lib/dashboard-links';
 
 export function CtaBanner() {
   return (
@@ -12,7 +13,7 @@ export function CtaBanner() {
           few minutes.
         </p>
         <Button size="lg" asChild>
-          <a href="/sign-up">Get started — it&apos;s free</a>
+          <a href={signUpUrl}>Get started — it&apos;s free</a>
         </Button>
       </div>
     </section>
