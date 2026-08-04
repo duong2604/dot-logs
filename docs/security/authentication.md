@@ -1,24 +1,34 @@
 # Authentication
 
-> Status: Designed
-> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: [flows/human-auth](../flows/human-auth.md), [flows/api-key-and-ingestion](../flows/api-key-and-ingestion.md), ADR-0002, ADR-0006, [threat-model](./threat-model.md)
+> Status: Implemented (human section)
+> Last updated: 2026-08-04 · Owner: Danny · Reviewers: — · Related: [flows/human-auth](../flows/human-auth.md), [flows/api-key-and-ingestion](../flows/api-key-and-ingestion.md), ADR-0002, ADR-0006, ADR-0010, [threat-model](./threat-model.md)
 
 Dot Logs has two independent authentication mechanisms. They are never mixed — a route
 either authenticates a human via Clerk, or a machine via an API key, never both.
 
 ## Human authentication (Phase 4)
 
-- Provider: **Clerk**, used for `apps/dashboard` and `apps/landing`.
-- The backend (`apps/api`) verifies the Clerk-issued JWT **networklessly** — via a
-  pre-loaded `jwtKey` (JWKS/PEM public key), never a per-request call out to Clerk. This
-  is a non-negotiable decision in `CLAUDE.md`.
-- Enforcement: a global `ClerkAuthGuard` + `Reflector`-driven `@Public()` decorator so
-  specific routes (e.g. `/health`) opt out of auth explicitly rather than every guarded
-  route opting in.
-- The guard also lazy-provisions a personal tenant + membership on first auth (via
-  `TenantRepository.createPersonalTenantWithOwner`, implemented in Phase 3) and resolves
-  `AuthContext { tenantId, userId, role }` — ownership is keyed by `tenantId`, never
-  `userId`. See ADR-0006.
+- Provider: **Clerk**, used for `apps/dashboard` only. `apps/landing` is marketing-only
+  and has zero Clerk runtime dependency — its "Sign in"/"Get started" CTAs link out to the
+  dashboard's sign-in/up routes via an absolute, env-validated URL
+  (`NEXT_PUBLIC_DASHBOARD_URL`, AUTH-3), never a Clerk import.
+- The backend (`apps/api`) verifies the Clerk-issued session JWT **networklessly** — via
+  `@clerk/backend`'s `verifyToken(token, { jwtKey })`, where `jwtKey` is the **PEM public
+  key** from `CLERK_JWT_KEY` (not JWKS), never `secretKey` and never a per-request call out
+  to Clerk. This is a non-negotiable decision in `CLAUDE.md` — see ADR-0010 for the full
+  rationale and trade-offs (notably: no instant revocation).
+- Enforcement: a global `ClerkAuthGuard` (`APP_GUARD`) + `Reflector`-driven `@Public()`
+  decorator so specific routes (e.g. `/health`) opt out of auth explicitly rather than
+  every guarded route opting in.
+- Tenant resolution is opt-in per route via `@RequiresTenant()` — only those routes pay
+  for the DB lookup. On success the guard lazy-provisions a personal tenant + membership on
+  first auth (via `TenantRepository.createPersonalTenantWithOwner`, implemented in
+  Phase 3, idempotent under a concurrent-first-request race) and resolves the full
+  `AuthContext { tenantId, userId, role }`; other routes get a bare `{ userId }`.
+  Ownership is keyed by `tenantId`, never `userId` — see ADR-0006. `@CurrentAuth()`
+  injects the resolved context into the controller.
+- CORS: `apps/api` only accepts browser requests from `DASHBOARD_ORIGIN` (env var,
+  defaults to `http://localhost:3000`).
 - Full flow: [flows/human-auth.md](../flows/human-auth.md).
 
 ## Machine authentication (Phase 6/7)

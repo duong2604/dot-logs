@@ -1,45 +1,79 @@
 # Flow: Human Authentication
 
-> Status: Designed
-> Last updated: 2026-07-30 · Owner: Danny · Reviewers: — · Related: [security/authentication](../security/authentication.md), ADR-0002, ADR-0006, Phase 4
+> Status: Implemented
+> Last updated: 2026-08-04 · Owner: Danny · Reviewers: — · Related: [security/authentication](../security/authentication.md), ADR-0002, ADR-0006, ADR-0010, Phase 4
 
-Design for how a Dashboard User authenticates. **The guard itself doesn't exist yet** —
-this is the design Phase 4 implements against. The static UI this flow will eventually
-drive (sign-in page, dashboard shell) already exists from Phase 2 — see
+How a Dashboard User authenticates, as built in AUTH-1..6. The static UI this flow drives
+(sign-in/up pages, dashboard shell) was built in Phase 2 — see
 [ui-architecture.md](../architecture/ui-architecture.md).
 
-The guard described below also lazy-provisions a personal tenant + membership and
-resolves `AuthContext { tenantId, userId, role }` — see ADR-0006 for the tenancy model
-this flow implements against. The `Tenant`/`Membership` persistence and repositories
-(`TenantRepository.createPersonalTenantWithOwner`) already exist as of Phase 3 (see
-[data-model.md](../architecture/data-model.md)); only the guard that calls them is not yet
-built.
+The guard also lazy-provisions a personal tenant + membership and resolves
+`AuthContext { tenantId, userId, role }` — see ADR-0006 for the tenancy model, ADR-0010 for
+why verification is networkless. `Tenant`/`Membership` persistence
+(`TenantRepository.createPersonalTenantWithOwner`) was built in Phase 3 (see
+[data-model.md](../architecture/data-model.md)).
 
 ## Business flow
 
-1. A visitor opens `apps/dashboard` and clicks "Sign in" (or "Sign up").
-2. Clerk's hosted UI collects credentials (email/password, OAuth, etc.). Dot Logs never
-   sees or stores raw credentials — Clerk owns that entirely.
-3. On success, Clerk issues a session and a JWT to the browser.
-4. Every subsequent request from `apps/dashboard` to `apps/api` carries that JWT.
-5. `apps/api` verifies the JWT **networklessly** (no call out to Clerk per request) and
-   resolves the caller's identity (the "owner") from its claims.
-6. Routes explicitly marked `@Public()` (e.g. `/health`) skip authentication entirely.
-7. Any other route without a valid JWT is rejected with `401 Unauthorized`.
+1. A visitor opens `apps/dashboard` and clicks "Sign in" (or "Sign up") — including via
+   `apps/landing`'s CTAs, which link to the dashboard's sign-in/up routes over an absolute,
+   env-driven URL (`NEXT_PUBLIC_DASHBOARD_URL`, AUTH-3); `apps/landing` never talks to Clerk
+   itself.
+2. Clerk's embedded `<SignIn>`/`<SignUp>` widgets (`app/(auth)/sign-in`,
+   `app/(auth)/sign-up`, catch-all routes) collect credentials. Dot Logs never sees or
+   stores raw credentials — Clerk owns that entirely.
+3. On success, Clerk issues a session in the browser. `apps/dashboard`'s `proxy.ts`
+   (`clerkMiddleware` + `createRouteMatcher(['/sign-in(.*)', '/sign-up(.*)'])`) redirects
+   any signed-out visitor hitting a non-auth route to `/sign-in`.
+4. Every subsequent request from `apps/dashboard` to `apps/api` attaches a fresh Clerk
+   session JWT as `Authorization: Bearer <token>` — via `useApiClient()`
+   (`lib/api-client.ts`, Client Components, `useAuth().getToken()`) or `apiFetch()`
+   (`lib/api-client.server.ts`, Server Components/Actions, `auth().getToken()`). The token
+   is fetched per call, never cached.
+5. `apps/api` verifies the JWT **networklessly** (no call out to Clerk per request, see
+   ADR-0010) and resolves the caller's identity from its claims.
+6. Routes marked `@Public()` (e.g. `/health`) skip authentication entirely. Routes marked
+   `@RequiresTenant()` additionally resolve (or lazy-provision) the caller's personal
+   tenant. Any other route just resolves a bare `userId`.
+7. Any route without a valid JWT is rejected with `401 Unauthorized`.
+8. CORS: `apps/api`'s `main.ts` calls `app.enableCors({ origin: DASHBOARD_ORIGIN })` — only
+   the dashboard's origin (default `http://localhost:3000`) may call the API from a
+   browser.
 
 ## Code-execution flow
 
-1. `ClerkAuthGuard` (global guard, or applied via `APP_GUARD`) implements `CanActivate`.
-2. It uses `Reflector` to check the handler/class for `@Public()` metadata — if present,
-   `canActivate` returns `true` immediately, no token check.
-3. Otherwise, it extracts `Authorization: Bearer <token>` from the request.
-4. It verifies the JWT signature using a pre-loaded `jwtKey` (JWKS or PEM public key,
-   loaded at boot / from env — never fetched over the network per request). This is the
-   non-negotiable decision recorded in `CLAUDE.md`.
-5. On success, the resolved claims (Clerk user id, etc.) are attached to the request
-   (e.g. `req.owner`) for the controller/use-case to consume.
-6. On failure (missing, malformed, expired, bad signature), the guard throws
-   `UnauthorizedException` → NestJS returns `401`.
+`ClerkAuthGuard` (`apps/api/src/modules/iam/interface/guards/clerk-auth.guard.ts`) is
+registered globally via `APP_GUARD` in `iam.module.ts`, so it runs on every request:
+
+1. `Reflector.getAllAndOverride(IS_PUBLIC_KEY, ...)` checks the handler/class for
+   `@Public()` — if set, `canActivate` returns `true` immediately, no token check.
+2. Otherwise it extracts the token from `Authorization: Bearer <token>` (regex match); a
+   missing header throws `UnauthorizedException`.
+3. It verifies the JWT with `@clerk/backend`'s `verifyToken(token, { jwtKey })` — `jwtKey`
+   is the **PEM public key** from `CLERK_JWT_KEY` (not JWKS), stored in `.env` as one line
+   with literal `\n` escapes and un-escaped at read time
+   (`config.get('CLERK_JWT_KEY').replace(/\\n/g, '\n')`). Verification never calls
+   `secretKey` and never reaches out to Clerk over the network — see ADR-0010. A failed or
+   thrown verify throws `UnauthorizedException`.
+4. On success it has a Clerk `userId` (`payload.sub`). It then checks
+   `Reflector.getAllAndOverride(REQUIRES_TENANT_KEY, ...)` for `@RequiresTenant()`:
+   - **Not set:** attaches `request.auth = { userId }` — no DB lookup.
+   - **Set:** calls `IdentityResolverService.resolvePersonalContext(userId)`, which looks
+     up `MembershipRepository.findByUserId`; on a hit, returns the existing
+     `{ tenantId, userId, role }`. On a miss, calls
+     `TenantRepository.createPersonalTenantWithOwner(userId)` and returns the new
+     `{ tenantId, userId, role: 'owner' }`; if that throws (a concurrent first-request
+     race), it re-reads the membership and returns the winner, rethrowing only if the
+     re-read also comes up empty. The full `AuthContext` is attached to `request.auth`.
+5. `@CurrentAuth()` (a param decorator) reads `request.auth` and injects it into the
+   controller method as `AuthContext` — only meaningful paired with `@RequiresTenant()`.
+
+`GET /me` (`interface/controllers/me.controller.ts`) is the only route using this today —
+`@RequiresTenant()` + `@CurrentAuth()`, returning `{ tenantId, userId, role }` verbatim.
+It exists as a **temporary AUTH-6 debug proof** (surfaced in the dashboard's Overview page
+via `components/overview/auth-debug-card.tsx`) that the guard → resolver → repositories →
+DB → UI chain works end to end, not a real product feature — expect it to be removed or
+relocated before the sprint closes.
 
 ## Sequence
 
@@ -49,21 +83,31 @@ sequenceDiagram
     participant C as Clerk (external)
     participant D as apps/dashboard
     participant A as apps/api (ClerkAuthGuard)
+    participant R as IdentityResolverService
 
     U->>D: Open dashboard, click Sign in
-    D->>C: Redirect to Clerk-hosted auth UI
+    D->>C: Embedded <SignIn> widget
     U->>C: Submit credentials / OAuth
-    C-->>D: Session + JWT (in browser)
+    C-->>D: Session (browser)
     D->>A: API request + Authorization: Bearer <Clerk JWT>
-    A->>A: Reflector checks @Public() metadata
+    A->>A: Reflector checks @Public()
     alt route is public
         A-->>D: 200 (auth skipped)
     else route requires auth
-        A->>A: Verify JWT signature via cached JWKS/PEM (networkless)
-        alt valid
-            A-->>D: 200 + resource (req.owner resolved)
-        else invalid or expired
+        A->>A: verifyToken(token, { jwtKey: CLERK_JWT_KEY PEM }) — networkless
+        alt invalid or expired
             A-->>D: 401 Unauthorized
+        else valid
+            A->>A: Reflector checks @RequiresTenant()
+            alt tenant not required
+                A->>A: request.auth = { userId }
+            else tenant required
+                A->>R: resolvePersonalContext(userId)
+                R->>R: membership lookup, else createPersonalTenantWithOwner (idempotent)
+                R-->>A: AuthContext { tenantId, userId, role }
+                A->>A: request.auth = AuthContext
+            end
+            A-->>D: 200 + resource (@CurrentAuth() in the controller)
         end
     end
 ```

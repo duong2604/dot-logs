@@ -20,5 +20,6 @@ number) and add a row below.
 | [0007](./0007-neon-serverless-driver-ws.md)            | Neon serverless driver over WebSocket (`ws`), not the HTTP driver    | Accepted |
 | [0008](./0008-adopt-ddh-pragmatic-standard.md)         | Adopt DDH as a pragmatic (YAGNI) reference standard                  | Accepted |
 | [0009](./0009-log-pipeline-clickhouse-nats.md)         | Log storage & ingestion pipeline — ClickHouse + NATS JetStream       | Accepted |
+| [0010](./0010-networkless-clerk-jwt-verification.md)   | Networkless Clerk JWT verification via `jwtKey`                      | Accepted |
 
 <!-- Add new ADRs here as they are written. -->

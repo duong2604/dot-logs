@@ -7,7 +7,10 @@
 ## Current phase
 
 **Phase 4 — Auth: Clerk (2 FE apps) + tenant-aware backend guard** — status: IN PROGRESS.
-Phase 3 (DB + migrations) closed out below.
+Phase 3 (DB + migrations) closed out below. All auth code (AUTH-1..6) is merged and the
+reference docs (`flows/human-auth.md`, `security/authentication.md`) are now at
+**Status: Implemented** and reconciled against it (AUTH-7). Sprint closure — ticking the
+Phase 4 checklist box below — is deferred to AUTH-8's review gate.
 
 ## Last session summary
 
@@ -241,6 +244,42 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   `@clerk/nextjs`, no `<ClerkProvider>`; confirmed via `grep -rni clerk apps/landing`
   (excluding `node_modules`) returning empty. `pnpm build`/`lint --filter=@dotlogs/landing`
   green from a clean checkout (`.env` moved aside, `SKIP_ENV_VALIDATION=1`).
+
+- 2026-08-04, **AUTH-7** (Sprint 4 - Auth, `docs/` only): brought the human-auth reference
+  docs from "Designed" to "Implemented", reconciled against the merged AUTH-1..6 code
+  rather than the original design prose. `flows/human-auth.md`: rewrote the
+  code-execution flow and mermaid sequence to match the real `ClerkAuthGuard` — `@Public()`
+  short-circuit, `Authorization: Bearer` extraction, offline `verifyToken(token, { jwtKey
+})` against the PEM `CLERK_JWT_KEY` (un-escaped via `.replace(/\\n/g, '\n')`, never
+  JWKS, never `secretKey`), then the `@RequiresTenant()`-gated branch into
+  `IdentityResolverService.resolvePersonalContext` (membership lookup → lazy-provision →
+  idempotent re-read on race) attaching the full `AuthContext { tenantId, userId, role }`
+  to `request.auth` (not `req.owner`, which the old draft had). Added the transport
+  reality (dashboard's `useApiClient()`/`apiFetch()` attach a fresh Bearer token per call;
+  `apps/api` CORS-scopes to `DASHBOARD_ORIGIN`) and noted `GET /me` is a temporary AUTH-6
+  debug proof, not a real endpoint. `security/authentication.md`: fixed a false claim —
+  Clerk is `apps/dashboard`-only, **not** `apps/landing` (landing has zero Clerk runtime,
+  its CTAs link out via `NEXT_PUBLIC_DASHBOARD_URL`, AUTH-3); rewrote the guard/verify/
+  `@Public()`/`AuthContext`/CORS bullets to match code. Both docs bumped to
+  **Status: Implemented** and linked to the new **ADR-0010** (accepted): networkless Clerk
+  JWT verification via the PEM `jwtKey`, never a per-request Clerk API call — rationale is
+  latency/availability decoupling from Clerk on the hot dashboard-request path, explicitly
+  distinguished from ADR-0002 (machine/API-key auth, unrelated); consequence called out is
+  no instant revocation (tokens trusted until `exp`), with a named reactivation trigger
+  (JWKS cache or per-route Clerk introspection) if that's ever required. Added to the
+  `adr/README.md` index. `architecture/project-structure.md`: `iam`'s tree now shows the
+  real `application/`+`interface/` layers (guard, 3 decorators, `me.controller.ts`,
+  `me-response.dto.ts`) instead of "persistence only, guard lands Phase 4"; `apps/api/
+.env.example` line corrected to list `CLERK_SECRET_KEY`/`CLERK_JWT_KEY`/
+  `DASHBOARD_ORIGIN`, not just `DATABASE_URL`. `apps/dashboard`'s tree: sign-in/up are now
+  the real Clerk catch-all routes (not static placeholders), added `proxy.ts`,
+  `lib/api-client(.server).ts`, the `AuthDebugCard`; removed the stale `components/auth/`
+  (`AuthCard`) entry — AUTH-2 already deleted that file, the doc just hadn't caught up.
+  `apps/landing`'s tree: added `lib/dashboard-links.ts` + `NEXT_PUBLIC_DASHBOARD_URL`
+  (AUTH-3) and an explicit note that landing has no Clerk runtime. Removed the now-stale
+  "Phase 4"/"not yet built" row for `iam/interface/` from the "Not yet created" table.
+  No code changes, no `security/authentication.md` machine-auth section changes (out of
+  this ticket's scope). All internal doc links checked and resolve.
 
 ## Open questions / decisions pending
 
