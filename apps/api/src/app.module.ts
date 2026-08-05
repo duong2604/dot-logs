@@ -4,6 +4,7 @@ import { validate } from './config/environment-variables';
 import { DatabaseModule } from './database/database.module';
 import { HealthController } from './health/health.controller';
 import { IamModule } from './modules/iam/iam.module';
+import { CacheModule } from './platform/cache/cache.module';
 import { RedisModule } from './redis/redis.module';
 
 @Module({
@@ -14,6 +15,7 @@ import { RedisModule } from './redis/redis.module';
     }),
     DatabaseModule,
     RedisModule,
+    CacheModule,
     IamModule,
   ],
   controllers: [HealthController],

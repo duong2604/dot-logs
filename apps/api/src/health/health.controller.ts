@@ -7,13 +7,12 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse, ApiServiceUnavailableResponse } from '@nestjs/swagger';
 import { sql } from 'drizzle-orm';
-import type Redis from 'ioredis';
 import {
   DATABASE_CONNECTION,
   type Database,
 } from '../database/database.module';
 import { Public } from '../modules/iam/interface/decorators/public.decorator';
-import { REDIS_CONNECTION } from '../redis/redis.module';
+import { REDIS_CONNECTION, type RedisClient } from '../redis/redis.module';
 import { HealthResponseDto } from './dto/health-response.dto';
 
 @Public()
@@ -23,7 +22,7 @@ export class HealthController {
 
   constructor(
     @Inject(DATABASE_CONNECTION) private readonly db: Database,
-    @Inject(REDIS_CONNECTION) private readonly redis: Redis,
+    @Inject(REDIS_CONNECTION) private readonly redis: RedisClient,
   ) {}
 
   @Get()

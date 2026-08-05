@@ -10,8 +10,9 @@
 Phase 4 (Auth) code/docs are all merged (AUTH-1..7); ticking its checklist box is still
 deferred to AUTH-8's bookkeeping-only closure, but Phase 5 work has started ahead of that
 per owner direction. CACHE-1 (infra + config only: docker-compose Redis service,
-`REDIS_URL` env validation, `/health/redis` readiness) is done — no `CachePort`/
-`RedisCacheAdapter` yet, that's CACHE-2/3.
+`REDIS_URL` env validation, `/health/redis` readiness) is done. CACHE-2 (`CachePort` +
+`RedisCacheAdapter` in `platform/cache/`, `RedisModule` narrowed off `@Global`) is done —
+not wired into anything yet (no consumer besides its own tests), that's CACHE-3.
 
 ## Last session summary
 
@@ -315,6 +316,47 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   `pnpm build`/`lint`/`--filter api test` all green from a clean checkout (no `.env`).
   ADR and the full docs pass (tech-stack.md, CLAUDE.md pinned versions, security/
   operations docs) are deliberately deferred to CACHE-5 per the ticket's own scope.
+
+- 2026-08-05, **CACHE-2** (Sprint 5 - Cache, `apps/api` only): cache abstraction on top of
+  CACHE-1's raw `REDIS_CONNECTION` — a `CachePort` (`get`/`set`/`del`) and a
+  `RedisCacheAdapter`, in a new `platform/cache/` module (mirrors `redis/` vs. a consumer,
+  the same split as `database/` vs. a bounded-context repository). Not wired into tenant
+  resolution or the auth guard — that's CACHE-3. Three decisions confirmed with the owner
+  before writing code: (a) `platform/cache/` stays separate from `redis/` — the latter
+  stays a dumb connection provider; (b) `get` degrades to `null` on any failure (Redis
+  error or malformed JSON) so a cache miss and a cache outage look identical to callers;
+  `set`/`del` are best-effort (swallow + `logger.warn`), never throw; (c) `RedisModule`
+  dropped `@Global()` — confirmed via grep that only `HealthController` consumed the raw
+  client, so `platform.CachePort` is now the only sanctioned route to Redis for everything
+  else. Token follows the existing namespaced convention: `'platform.CachePort'`.
+  Added a `dependency-cruiser` rule restricting `ioredis` imports to `redis/redis.module.ts`
+  and `platform/cache/redis-cache.adapter.ts` only.
+  One real, repo-wide bug found while verifying that rule actually fires, not just
+  written-then-assumed-correct: `.dependency-cruiser.cjs`'s `exclude: { path: 'node_modules' }`
+  pruned `node_modules` out of the dependency graph entirely, silently making **every**
+  `to: node_modules/...` rule a no-op — including the two pre-existing ones
+  (`domain-no-nest`, `domain-no-drizzle`), not just the new one. Fixed by switching to
+  `doNotFollow: { path: 'node_modules' }` (keeps the package as a visible leaf node without
+  recursing into its own transitive deps). That surfaced a second, related bug: pnpm
+  resolves packages through a nested `.pnpm` virtual store
+  (`../../node_modules/.pnpm/ioredis@5.11.1/node_modules/ioredis/built/index.js`), so a
+  `^node_modules/...`-anchored pattern never matches — dropped the `^` anchor on all four
+  `to.path` patterns (`node_modules/@nestjs/`, `node_modules/drizzle-orm/`,
+  `node_modules/ioredis/`). Verified with throwaway probe files that both the new rule and
+  the two previously-dead rules now actually block a violation, and that the real
+  (unmodified) tree still cruises clean. This also exposed a legitimate violator:
+  `health.controller.ts` imported `ioredis` directly just for the `Redis` constructor-param
+  type — fixed the same way `database.module.ts` already handles this (an exported
+  `RedisClient` type alias from `redis.module.ts`; `HealthController` and the adapter's spec
+  file both type against that instead of importing `ioredis` directly), keeping the ioredis
+  import boundary at exactly two files with zero rule exceptions needed.
+  Verified live: `pnpm build`/`lint`/`test` green both with and without `apps/api/.env`
+  (moved aside and restored); depcruise clean on the real tree, and confirmed-firing on
+  probe violations of both the new and the two previously-dead rules; booted the app
+  against live Redis (`docker compose up`) and resolved `platform.CachePort` via
+  `NestFactory.createApplicationContext` — `set`→`get` round-tripped a JSON object, a miss
+  returned `null`, and `del` turned a hit back into a miss.
+  ADR (cache-aside pattern) still deferred to CACHE-5 per the ticket's scope.
 
 ## Open questions / decisions pending
 

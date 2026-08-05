@@ -1,15 +1,14 @@
-import {
-  Global,
-  Inject,
-  Logger,
-  Module,
-  OnModuleDestroy,
-} from '@nestjs/common';
+import { Inject, Logger, Module, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { EnvironmentVariables } from '../config/environment-variables';
 
 export const REDIS_CONNECTION = 'REDIS_CONNECTION';
+
+// Consumers outside redis/ and platform/cache/ type against this alias, never
+// `ioredis` directly (mirrors database.module.ts's `Database` type export) —
+// keeps the ioredis import boundary enforced by depcruise's ioredis-boundary rule.
+export type RedisClient = Redis;
 
 const logger = new Logger('RedisModule');
 
@@ -22,7 +21,9 @@ function describeRedisError(err: Error): string {
   return err.message;
 }
 
-@Global()
+// Not @Global — REDIS_CONNECTION is a low-level detail. The only sanctioned
+// consumers are HealthController (readiness) and platform/cache's
+// RedisCacheAdapter, both of which import this module explicitly.
 @Module({
   providers: [
     {
