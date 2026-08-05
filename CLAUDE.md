@@ -48,7 +48,10 @@ These are settled. Do not re-litigate without writing a new ADR that supersedes.
 - **We own the API-key primitive** (issuance + verification), not Clerk machine tokens.
   See ADR-0002.
 - **Redis is self-hosted** in docker-compose next to the API (co-location), not Upstash.
-  ioredis over TCP (long-running server). See ADR-0003.
+  ioredis over TCP (long-running server). See ADR-0003. No `ioredis` import outside
+  `redis/redis.module.ts` and `platform/cache/redis-cache.adapter.ts` — enforced by the
+  `dependency-cruiser` `ioredis-boundary` rule. Every other consumer caches through
+  `platform.CachePort`, never the raw client. See ADR-0011 (cache-aside tenant resolution).
 - **Clerk** for human auth (dashboard/landing). The backend verifies the Clerk JWT
   **networkless** via `jwtKey` (JWKS / PEM public key) — never a network call per request.
   Add a `@Public()` decorator + `Reflector` so public routes skip the Clerk guard.
@@ -146,8 +149,9 @@ non-negotiable baseline every context follows from day one.
   rule (ADR-0008), run via `depcruise`
 - Frontend auth (`apps/dashboard`): @clerk/nextjs 7.6.3
 - Backend auth (`apps/api`): @clerk/backend 3.14.0
-- To be recorded when added: ioredis, @tanstack/react-query, ClickHouse client, NATS
-  client (ADR-0009)
+- Cache (`apps/api`): ioredis 5.11.1 (ADR-0003, ADR-0011)
+- To be recorded when added: @tanstack/react-query, ClickHouse client, NATS client
+  (ADR-0009)
 
 Rule: no major version bumps without an ADR.
 

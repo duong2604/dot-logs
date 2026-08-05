@@ -13,7 +13,9 @@ per owner direction. CACHE-1 (infra + config only: docker-compose Redis service,
 `REDIS_URL` env validation, `/health/redis` readiness) is done. CACHE-2 (`CachePort` +
 `RedisCacheAdapter` in `platform/cache/`, `RedisModule` narrowed off `@Global`) is done.
 CACHE-3 (`IdentityResolverService` is read-through cached) is done — TTL-only invalidation,
-no explicit cache bust wired yet; CACHE-4 (LRU) and the cache-aside ADR are still deferred.
+no explicit cache bust wired yet. CACHE-5 (cache-aside ADR + reference docs reconciled) is
+done. CACHE-4 (LRU) is still deferred; ticking the Phase 5 checklist box is deferred to
+CACHE-6's bookkeeping-only closure (mirrors how AUTH-8, not AUTH-7, closed Phase 4).
 
 ## Last session summary
 
@@ -388,6 +390,31 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   service already depended only on `CachePort`, never `ioredis`)/`test` (24/24 passing,
   including the 4 new cases) all green; full workspace `pnpm build`/`lint`/`test` green
   both with and without `apps/api/.env` present (moved aside, restored after).
+- 2026-08-05, **CACHE-5** (Sprint 5 - Cache, `docs/` only): wrote the cache-aside ADR and
+  reconciled the reference docs deferred from CACHE-1/2/3. New **ADR-0011** (accepted):
+  `IdentityResolverService`'s cache-aside design (key `iam:auth:{userId}` →
+  `{ tenantId, role }`, TTL 300s, behind `platform.CachePort`, degrade-to-DB on Redis
+  outage, TTL-only invalidation), with the ADR-0006 clarification that the cache key being
+  `userId` doesn't conflict with "ownership is keyed by `tenantId`" (that rule governs
+  resource ownership, not a cache lookup key), and alternatives considered (write-through/
+  explicit bust — YAGNI, no role-mutation feature exists yet; L1 LRU — deferred to CACHE-4,
+  orthogonal; caching in the guard — rejected, keeps caching transparent to the resolver's
+  callers). Added to `adr/README.md`. `tech-stack.md`: moved `redis:7.4-alpine` and
+  `ioredis 5.11.1` from "Planned" into "Installed", removed the now-shipped Cache row from
+  Planned. `project-structure.md`: added `src/redis/redis.module.ts` and
+  `src/platform/cache/{cache.port.ts,redis-cache.adapter.ts}` to the `apps/api` tree; noted
+  the cache-aside behavior on `identity-resolver.service.ts`'s existing line. `CLAUDE.md`:
+  extended the Redis non-negotiable bullet with the `ioredis-boundary` depcruise guardrail
+  and "always go through `platform.CachePort`, never the raw client"; moved `ioredis` out
+  of "to be recorded when added" into a real pinned line (5.11.1). `flows/human-auth.md`:
+  the code-execution flow's step 4 "Set:" bullet and the mermaid sequence diagram both now
+  show the cache GET → hit-shortcut / miss → DB resolve → cache SET path (new `Ca`
+  participant in the diagram). `security/authentication.md`: added a bullet paralleling the
+  existing ADR-0010 "no instant revocation" note — cached `AuthContext` staleness is bounded
+  by the 300s TTL. No `src/` changes. All new internal doc links (ADR-0011, and the
+  cross-references to it from the five other files) checked and resolve. Phase 5 checklist
+  box intentionally left unticked — that's CACHE-6's job, same pattern as AUTH-7/AUTH-8 on
+  Phase 4.
 
 ## Open questions / decisions pending
 

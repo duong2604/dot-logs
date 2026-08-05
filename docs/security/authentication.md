@@ -1,7 +1,7 @@
 # Authentication
 
 > Status: Implemented (human section)
-> Last updated: 2026-08-04 · Owner: Danny · Reviewers: — · Related: [flows/human-auth](../flows/human-auth.md), [flows/api-key-and-ingestion](../flows/api-key-and-ingestion.md), ADR-0002, ADR-0006, ADR-0010, [threat-model](./threat-model.md)
+> Last updated: 2026-08-05 · Owner: Danny · Reviewers: — · Related: [flows/human-auth](../flows/human-auth.md), [flows/api-key-and-ingestion](../flows/api-key-and-ingestion.md), ADR-0002, ADR-0006, ADR-0010, ADR-0011, [threat-model](./threat-model.md)
 
 Dot Logs has two independent authentication mechanisms. They are never mixed — a route
 either authenticates a human via Clerk, or a machine via an API key, never both.
@@ -27,6 +27,10 @@ either authenticates a human via Clerk, or a machine via an API key, never both.
   `AuthContext { tenantId, userId, role }`; other routes get a bare `{ userId }`.
   Ownership is keyed by `tenantId`, never `userId` — see ADR-0006. `@CurrentAuth()`
   injects the resolved context into the controller.
+- The resolved `AuthContext` is cache-aside cached (`platform.CachePort` → Redis, key
+  `iam:auth:{userId}`, TTL 300s — see ADR-0011). A role change or tenant reassignment for
+  an already-cached user takes effect within at most one TTL, not instantly — the same
+  bounded-staleness trust model as the JWT `exp`-bound revocation above (ADR-0010).
 - CORS: `apps/api` only accepts browser requests from `DASHBOARD_ORIGIN` (env var,
   defaults to `http://localhost:3000`).
 - Full flow: [flows/human-auth.md](../flows/human-auth.md).

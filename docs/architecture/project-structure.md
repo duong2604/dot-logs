@@ -1,7 +1,7 @@
 # Project Structure
 
 > Status: Implemented
-> Last updated: 2026-08-04 · Owner: Danny · Reviewers: — · Related: [overview](./overview.md), CLAUDE.md
+> Last updated: 2026-08-05 · Owner: Danny · Reviewers: — · Related: [overview](./overview.md), CLAUDE.md
 
 This is the **real, current** repository tree, not the aspirational target — that's the
 "Monorepo layout (target)" section in `CLAUDE.md`. **Update this file in the same commit
@@ -19,6 +19,12 @@ dot-logs/
 │   │   │   ├── database/
 │   │   │   │   ├── database.module.ts  @Global DatabaseModule — neon-serverless Pool + ws, DATABASE_CONNECTION token (ADR-0007)
 │   │   │   │   └── schema.ts      Barrel: re-exports each context's Drizzle schema (drizzle.config.ts entrypoint)
+│   │   │   ├── redis/
+│   │   │   │   └── redis.module.ts  Non-global RedisModule — raw, lazy-connect REDIS_CONNECTION ioredis client + RedisClient type (ADR-0003); only this file and redis-cache.adapter.ts may import ioredis (depcruise ioredis-boundary)
+│   │   │   ├── platform/
+│   │   │   │   └── cache/
+│   │   │   │       ├── cache.port.ts          CachePort — get<T>/set<T>/del, CACHE_PORT token 'platform.CachePort'
+│   │   │   │       └── redis-cache.adapter.ts RedisCacheAdapter — get degrades to null on any error, set/del best-effort (ADR-0003)
 │   │   │   ├── modules/
 │   │   │   │   └── iam/           Bounded context: human identity/tenancy — full DDH layers (ADR-0008)
 │   │   │   │       ├── domain/
@@ -29,7 +35,7 @@ dot-logs/
 │   │   │   │       │       └── membership-repository.port.ts   findByUserId
 │   │   │   │       ├── application/
 │   │   │   │       │   ├── auth-context.ts               AuthContext { tenantId, userId, role }
-│   │   │   │       │   └── identity-resolver.service.ts  IdentityResolverService.resolvePersonalContext — membership lookup, else lazy-provision (ADR-0006)
+│   │   │   │       │   └── identity-resolver.service.ts  IdentityResolverService.resolvePersonalContext — membership lookup, else lazy-provision (ADR-0006); cache-aside via platform.CachePort (ADR-0011)
 │   │   │   │       ├── infrastructure/
 │   │   │   │       │   └── persistence/
 │   │   │   │       │       ├── schema.ts               Drizzle pgTable: tenants, memberships (ADR-0006)

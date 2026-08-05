@@ -1,7 +1,7 @@
 # Flow: Human Authentication
 
 > Status: Implemented
-> Last updated: 2026-08-04 · Owner: Danny · Reviewers: — · Related: [security/authentication](../security/authentication.md), ADR-0002, ADR-0006, ADR-0010, Phase 4
+> Last updated: 2026-08-05 · Owner: Danny · Reviewers: — · Related: [security/authentication](../security/authentication.md), ADR-0002, ADR-0006, ADR-0010, ADR-0011, Phase 4
 
 How a Dashboard User authenticates, as built in AUTH-1..6. The static UI this flow drives
 (sign-in/up pages, dashboard shell) was built in Phase 2 — see
@@ -58,13 +58,19 @@ registered globally via `APP_GUARD` in `iam.module.ts`, so it runs on every requ
 4. On success it has a Clerk `userId` (`payload.sub`). It then checks
    `Reflector.getAllAndOverride(REQUIRES_TENANT_KEY, ...)` for `@RequiresTenant()`:
    - **Not set:** attaches `request.auth = { userId }` — no DB lookup.
-   - **Set:** calls `IdentityResolverService.resolvePersonalContext(userId)`, which looks
-     up `MembershipRepository.findByUserId`; on a hit, returns the existing
-     `{ tenantId, userId, role }`. On a miss, calls
+   - **Set:** calls `IdentityResolverService.resolvePersonalContext(userId)`, which is
+     **cache-aside** (ADR-0011): it first calls `CachePort.get('iam:auth:{userId}')`; on a
+     hit it rebuilds `{ tenantId, userId, role }` from the cached `{ tenantId, role }`
+     payload and returns immediately — no DB call at all. On a miss (including a Redis
+     outage, which degrades to the same `null`) it falls through to the existing DB
+     resolution: looks up `MembershipRepository.findByUserId`; on a hit, returns the
+     existing `{ tenantId, userId, role }`. On a miss, calls
      `TenantRepository.createPersonalTenantWithOwner(userId)` and returns the new
      `{ tenantId, userId, role: 'owner' }`; if that throws (a concurrent first-request
      race), it re-reads the membership and returns the winner, rethrowing only if the
-     re-read also comes up empty. The full `AuthContext` is attached to `request.auth`.
+     re-read also comes up empty. Every DB-resolved path then calls
+     `CachePort.set('iam:auth:{userId}', { tenantId, role }, 300)` before returning. The
+     full `AuthContext` is attached to `request.auth`.
 5. `@CurrentAuth()` (a param decorator) reads `request.auth` and injects it into the
    controller method as `AuthContext` — only meaningful paired with `@RequiresTenant()`.
 
@@ -84,6 +90,7 @@ sequenceDiagram
     participant D as apps/dashboard
     participant A as apps/api (ClerkAuthGuard)
     participant R as IdentityResolverService
+    participant Ca as platform.CachePort (Redis)
 
     U->>D: Open dashboard, click Sign in
     D->>C: Embedded <SignIn> widget
@@ -103,7 +110,14 @@ sequenceDiagram
                 A->>A: request.auth = { userId }
             else tenant required
                 A->>R: resolvePersonalContext(userId)
-                R->>R: membership lookup, else createPersonalTenantWithOwner (idempotent)
+                R->>Ca: get(iam:auth:{userId})
+                alt cache hit (or Redis down — degrades to miss below)
+                    Ca-->>R: { tenantId, role }
+                else cache miss
+                    Ca-->>R: null
+                    R->>R: membership lookup, else createPersonalTenantWithOwner (idempotent)
+                    R->>Ca: set(iam:auth:{userId}, { tenantId, role }, ttl=300s)
+                end
                 R-->>A: AuthContext { tenantId, userId, role }
                 A->>A: request.auth = AuthContext
             end
