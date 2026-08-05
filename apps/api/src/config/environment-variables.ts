@@ -4,6 +4,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsString,
+  IsUrl,
   Max,
   Min,
   validateSync,
@@ -42,6 +43,16 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   DASHBOARD_ORIGIN: string = 'http://localhost:3000';
+
+  // Self-hosted Redis (ADR-0003). require_tld: false so `redis://localhost:6379`
+  // validates; require_protocol: true is load-bearing — without it, validator.js's
+  // isURL treats any bare word (e.g. "not-a-url") as a valid hostname-only "URL".
+  @IsUrl({
+    protocols: ['redis', 'rediss'],
+    require_tld: false,
+    require_protocol: true,
+  })
+  REDIS_URL!: string;
 }
 
 export function validate(

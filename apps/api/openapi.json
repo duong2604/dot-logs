@@ -49,6 +49,25 @@
         "tags": ["Health"]
       }
     },
+    "/health/redis": {
+      "get": {
+        "operationId": "HealthController_checkRedis",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Health"]
+      }
+    },
     "/me": {
       "get": {
         "operationId": "MeController_me",
@@ -84,7 +103,7 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["ok", "error"],
+            "enum": ["ok", "error", "degraded"],
             "example": "ok"
           }
         },

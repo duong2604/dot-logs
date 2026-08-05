@@ -6,11 +6,12 @@
 
 ## Current phase
 
-**Phase 4 — Auth: Clerk (2 FE apps) + tenant-aware backend guard** — status: IN PROGRESS.
-Phase 3 (DB + migrations) closed out below. All auth code (AUTH-1..6) is merged and the
-reference docs (`flows/human-auth.md`, `security/authentication.md`) are now at
-**Status: Implemented** and reconciled against it (AUTH-7). Sprint closure — ticking the
-Phase 4 checklist box below — is deferred to AUTH-8's review gate.
+**Phase 5 — Cache: Redis + LRU behind a port** — status: IN PROGRESS.
+Phase 4 (Auth) code/docs are all merged (AUTH-1..7); ticking its checklist box is still
+deferred to AUTH-8's bookkeeping-only closure, but Phase 5 work has started ahead of that
+per owner direction. CACHE-1 (infra + config only: docker-compose Redis service,
+`REDIS_URL` env validation, `/health/redis` readiness) is done — no `CachePort`/
+`RedisCacheAdapter` yet, that's CACHE-2/3.
 
 ## Last session summary
 
@@ -280,6 +281,40 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   "Phase 4"/"not yet built" row for `iam/interface/` from the "Not yet created" table.
   No code changes, no `security/authentication.md` machine-auth section changes (out of
   this ticket's scope). All internal doc links checked and resolve.
+
+- 2026-08-05, **CACHE-1** (Sprint 5 - Cache, `apps/api` + infra only): Redis service +
+  env validation + readiness signal, no cache abstraction (CachePort/RedisCacheAdapter
+  are CACHE-2/3, deliberately not built here). New repo-root `docker-compose.yml`
+  (`redis:7.4-alpine`, `redis-cli ping` healthcheck, port 6379). `EnvironmentVariables`
+  gets `REDIS_URL` (`@IsUrl`, protocols `redis`/`rediss`); new `RedisModule`
+  (`apps/api/src/redis/`, mirrors `DatabaseModule`'s shape) provides a raw, lazy-connect
+  `REDIS_CONNECTION` ioredis client (`ioredis@5.11.1`). `HealthController` gets
+  `GET /health/redis`; `HealthResponseDto.status` gains `'degraded'`. Two decisions
+  confirmed with the owner before writing code: (a) fail fast only on missing/malformed
+  `REDIS_URL`, boot-and-degrade on Redis merely being unreachable (no boot-time SPOF,
+  consistent with ADR-0003); (b) lazy connection — the `/health/redis` ping _is_ the
+  live readiness check, so it self-heals the moment Redis comes back instead of trusting
+  a stale boot-time flag.
+  Two real bugs found and fixed during DoD verification, not just written-then-assumed-
+  correct: (1) ioredis's default `maxRetriesPerRequest: 20` made `/health/redis` take
+  **14s** to respond while Redis was down (each ping retried through the reconnect
+  backoff) — set `maxRetriesPerRequest: 1` on the client so both the health check and,
+  later, real cache reads fail fast instead of stalling the request path; (2) validator.js's
+  `isURL` with `require_tld: false` (needed so `redis://localhost:6379` validates) also
+  silently accepts _any bare word with no scheme_ (`isURL('not-a-valid-url')` → `true`),
+  so the "fail fast on malformed config" guarantee didn't actually hold — fixed by adding
+  `require_protocol: true`, verified directly against the installed `validator` package
+  before and after. Also fixed an unrelated logging gap: Node's dual-stack connect
+  surfaces an `AggregateError` with an empty top-level `.message` on `ECONNREFUSED`, so
+  the module's warning log was firing with no diagnostic content — now unpacks `.errors`.
+  Verified live: `docker compose up` → healthy Redis; valid `REDIS_URL` → boots, all three
+  `/health*` routes `ok`; missing/malformed `REDIS_URL` → boot throws `isUrl`
+  validation error (exit 1); Redis stopped → app stays up, `/health/redis` → `degraded`
+  (200) in ~140ms with a real warning logged; Redis restarted → self-heals to `ok` on the
+  next poll, no restart needed. Regenerated `openapi.json` (new route + DTO enum value).
+  `pnpm build`/`lint`/`--filter api test` all green from a clean checkout (no `.env`).
+  ADR and the full docs pass (tech-stack.md, CLAUDE.md pinned versions, security/
+  operations docs) are deliberately deferred to CACHE-5 per the ticket's own scope.
 
 ## Open questions / decisions pending
 
