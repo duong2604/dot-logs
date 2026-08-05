@@ -11,8 +11,9 @@ Phase 4 (Auth) code/docs are all merged (AUTH-1..7); ticking its checklist box i
 deferred to AUTH-8's bookkeeping-only closure, but Phase 5 work has started ahead of that
 per owner direction. CACHE-1 (infra + config only: docker-compose Redis service,
 `REDIS_URL` env validation, `/health/redis` readiness) is done. CACHE-2 (`CachePort` +
-`RedisCacheAdapter` in `platform/cache/`, `RedisModule` narrowed off `@Global`) is done —
-not wired into anything yet (no consumer besides its own tests), that's CACHE-3.
+`RedisCacheAdapter` in `platform/cache/`, `RedisModule` narrowed off `@Global`) is done.
+CACHE-3 (`IdentityResolverService` is read-through cached) is done — TTL-only invalidation,
+no explicit cache bust wired yet; CACHE-4 (LRU) and the cache-aside ADR are still deferred.
 
 ## Last session summary
 
@@ -357,6 +358,36 @@ environment-variables.ts` validates `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` (PEM)
   `NestFactory.createApplicationContext` — `set`→`get` round-tripped a JSON object, a miss
   returned `null`, and `del` turned a hit back into a miss.
   ADR (cache-aside pattern) still deferred to CACHE-5 per the ticket's scope.
+- 2026-08-05, **CACHE-3** (Sprint 5 - Cache, `apps/api` only): `IdentityResolverService`
+  (`modules/iam/application/identity-resolver.service.ts`) is now read-through cached via
+  CACHE-2's `platform.CachePort`, injected alongside the existing repo ports — no new
+  module, `CachePort` was already `@Global`. Cache-aside is inline in
+  `resolvePersonalContext` (method is small enough that a separate decorator class would
+  be more code than it saves); key is `iam:auth:${userId}`; value is `{ tenantId, role }`
+  only (`userId` is already the cache key, rebuilt into the returned `AuthContext` on a
+  hit); TTL is a colocated `AUTH_CONTEXT_CACHE_TTL_SECONDS = 300` constant (env var
+  deferred to CACHE-5 if a real need for per-environment tuning shows up). `set` runs on
+  all three success paths (existing membership, first-auth provisioning, and the
+  provisioning-race re-read) via a small private `cacheAndReturn` helper — not just the
+  first two — so a caller who wins the provisioning race also gets cached on their first
+  request. No `try/catch` added around the cache calls: `CachePort.get` already degrades
+  to `null` (a Redis outage reads identically to a cache miss) and `set`/`del` are already
+  best-effort per CACHE-2's contract — wrapping them again would duplicate the port's own
+  guarantee. The cache key is `userId` (the identity-resolution input), not `tenantId` —
+  this does not violate ADR-0006's "ownership key is tenantId" rule, which governs
+  resource ownership/filtering, not this cache's lookup key; the cached value still carries
+  `tenantId`. Tests extended in `identity-resolver.service.spec.ts` (mocked `CachePort`):
+  cache hit returns the rebuilt context and never calls `membershipRepo.findByUserId`
+  (proves the DB is skipped); miss-then-existing-membership calls `cache.set` with the key/
+  payload/TTL; miss-then-first-auth-provisioning also calls `cache.set`; a degraded
+  (`null`) cache read still resolves correctly via the DB. Not in scope and not touched:
+  the Clerk guard, LRU (CACHE-4), any explicit cache-bust on role change (revocation/role-
+  change latency is now bounded by the 300s TTL only — no explicit invalidation path
+  exists yet).
+  Verified: `pnpm --filter api build`/`lint` (incl. depcruise — no new violations, the
+  service already depended only on `CachePort`, never `ioredis`)/`test` (24/24 passing,
+  including the 4 new cases) all green; full workspace `pnpm build`/`lint`/`test` green
+  both with and without `apps/api/.env` present (moved aside, restored after).
 
 ## Open questions / decisions pending
 
